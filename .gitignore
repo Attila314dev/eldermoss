@@ -6,3 +6,6 @@ playwright-report/
 __pycache__/
 *.zip
 .DS_Store
+
+standalone/
+docs/screens/

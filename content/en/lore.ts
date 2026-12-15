@@ -1,0 +1,120 @@
+export default {
+ "region": [
+  "Mosswake Valley",
+  "Amberfen",
+  "Ashencrag",
+  "Whisperwood",
+  "Frostveil",
+  "The Hollow Depths"
+ ],
+ "ruin": [
+  "The Buried Mill",
+  "The Sunken Archive",
+  "The Silent Foundry",
+  "The Weeping Grove",
+  "The Astral Vault",
+  "Heart of Eldermoss"
+ ],
+ "boss": [
+  "Rootbound Sentinel",
+  "The Miremother",
+  "Ember Colossus",
+  "The Forgotten Stag",
+  "Paleheart",
+  "The Last Custodian"
+ ],
+ "chapter": [
+  "Against the Current",
+  "The Sunken Ledger",
+  "One Last Casting",
+  "What the Wood Heard",
+  "Between Two Stars",
+  "Keeper of the Gate"
+ ],
+ "intro": "A cold nose nudges your cheek. The storm has passed. A single chimney smokes in an empty village. Mossling points a leaf toward a silver-haired woman.",
+ "meet": [
+  "They all left last night. I came back for the mill. See that tally? One bucket for the village, one for the root. Your little friend understands it better than I do. Offer a berry.",
+  "I smuggled a few pages across the dam. Don’t look at me like that, the water would have taken them. Marsh mist lifts the ink. Mix an antidote to read them safely.",
+  "They say a relit forge drains another river. Make a pair of boots from local ore. If hand bellows work, maybe they’re wrong.",
+  "Trees never lie. Sometimes they think it’s still yesterday. When your companion changes shape it can tell which roots are alive today.",
+  "A star is missing from every winter chart. Something below blocked it. An amulet cut from local stone will let you see through the ice.",
+  "I turned the last key to let the children out. Since that night the Custodian has measured no returning water. Show it what you left behind."
+ ],
+ "echo": [
+  "Two sets of paddles. One draws water, the other returns it. Every pin is missing from the second set.",
+  "The clerks recorded every withdrawal. The column for returning water has been empty for forty-two years.",
+  "A leaf-eared imprint in stone older than the forge. These creatures were here long before us.",
+  "A flight through the woods beats under the bark. The same creature grows spines when the roots sound the alarm, then curls around its young.",
+  "The dark patch dates to the evacuation. A root rose toward the sky to seal the city. Footprints led away from the gate.",
+  "The old tally. This time the second column moves too. The Custodian turns its cracked face. “If I open it, who will close it for me?”"
+ ],
+ "after": [
+  "The wheel turns backward. A trickle reaches the roots. Far across the marsh a reed gate opens.",
+  "The fog lifts. The last page bears the red seal of a foundry.",
+  "The hand bellows sigh. A seed from the slag turns toward the forest.",
+  "The stag sheds its antlers. Every tine is a road. At the end of one, stars tremble in the ice.",
+  "Beneath the ice the evacuated city appears. A single lamp still burns below.",
+  "The armour parts. The Custodian releases its lever. Nessa opens the garden channel, creatures carry seeds, Bram removes the extra gear. The mill measures both ways. Equal, for the first time."
+ ],
+ "epilogue": "One year later. Each evening the children read the two marks. Today one extra drop came back. Mossling leaves a wet acorn on your pillow. The forest is waiting.",
+ "trial": [
+  "Gather berries and feed Mossling.",
+  "Mix marsh antidote in the workshop.",
+  "Forge Ashencrag boots.",
+  "Evolve a companion.",
+  "Craft a Frostveil amulet.",
+  "Have a home, a harvest, a fed pet and one completed village favour."
+ ],
+ "npc": [
+  "I look for the missing pins along the channel. Even a dry bank tells a story.",
+  "I planted berries between the stones. If they take, I’ll stay.",
+  "A tame creature chooses when to approach. Just bring dinner.",
+  "I still have a sealed bag. At night I hear water inside.",
+  "I tie three knots in every net. A fish always unties one.",
+  "One drop of marsh dew stains better than a bowl of ink.",
+  "My father hid my first hammer. I hid my first cog myself.",
+  "The mountain is hollow. Sometimes I hear your footsteps long before I see you.",
+  "The bubble stays in the glass. That’s how I know which way the wind blew.",
+  "I walk in yesterday’s forest. You have fresh mud on your shoes.",
+  "The ink whispers as it dries. I have crossed three names off the list of the lost.",
+  "My flock faces the moss when the root is thirsty.",
+  "Twice I went south. Both times the stars led me back.",
+  "There is no gap in the sky. A shadow fell across the lens.",
+  "I keep a seed in my mitten. I promised to keep it warm till spring.",
+  "A gatekeeper must remember the last face through the gate. I still see every one.",
+  "The machine counts every morning. For once it didn’t start at zero.",
+  "Roots need no orders. Dig a channel. They will find it."
+ ],
+ "favours": [
+  "Nessa’s First Garden",
+  "Field Notes",
+  "Pins on the Bank",
+  "A Silent Hive",
+  "Old Ford",
+  "One Loose Knot",
+  "Ink for a Map",
+  "Smuggler’s Letter",
+  "Sentry at the Dam",
+  "Reed Passage",
+  "Sound of Stone",
+  "Wind in Glass",
+  "Master’s Pattern",
+  "Cold Armour",
+  "Air Shaft",
+  "A Name Crossed Out",
+  "Scattered Flock",
+  "Another Yesterday",
+  "Silent Pack",
+  "Bark Passage",
+  "A Broken Lens",
+  "Warm Seedbed",
+  "Northern Shadow",
+  "Cold Front",
+  "Meltwater",
+  "Counting Trial",
+  "Garden Below",
+  "The Last Roll Call",
+  "Eye of the Machine",
+  "Service Passage"
+ ]
+}

@@ -1,0 +1,120 @@
+export default {
+ "region": [
+  "Mohaébresztő-völgy",
+  "Borostyánláp",
+  "Parázsorom",
+  "Suttogóerdő",
+  "Dérfátyol",
+  "A Mélység"
+ ],
+ "ruin": [
+  "Az elsüllyedt malom",
+  "Az elárasztott levéltár",
+  "A néma kohó",
+  "A könnyező liget",
+  "A csillagboltozat",
+  "Eldermoss szíve"
+ ],
+ "boss": [
+  "Gyökérőr",
+  "Lápanya",
+  "Parázskolosszus",
+  "Az elfeledett szarvas",
+  "Fakószív",
+  "Az utolsó Gondnok"
+ ],
+ "chapter": [
+  "Visszafelé folyik",
+  "A víz alá írt város",
+  "Egyetlen öntés",
+  "Amit az erdő hallott",
+  "Két csillag között",
+  "Aki zárva tart"
+ ],
+ "intro": "Egy hideg orr ér az arcodhoz. A vihar elült. A levelek közt egy üres falu füstölgő kéménye látszik. Mossling egy ősz asszony felé bök a fülével.",
+ "meet": [
+  "Még az este elment mindenki. Én a malomért jöttem vissza. Látod ezt a rovást? Egy vödör a falunak, egy a gyökérnek. A kis barátod ezt jobban érti nálam. Kínáld meg bogyóval!",
+  "Átcsempésztem pár lapot a gáton. Ne nézz így rám, a víz elvitte volna. A tintát a lápi köd oldja. Egy adag ellenméreggel te is leolvashatod.",
+  "Azt mondják, aki újra begyújt, megint elapaszt egy folyót. Készíts itt egy pár csizmát a helyi ércből! Ha kézi fújtatóval is megy, talán tévednek.",
+  "A fák nem hazudnak. De néha azt hiszik, még tegnap van. A társad új alakjában megérzi, melyik gyökér él most is.",
+  "Egy csillag hiányzik minden téli rajzról. Lentről takarta ki valami. Helyi kőből csiszolt amulettel át lehet látni a jég tükrén.",
+  "Én fordítottam el az utolsó kulcsot, hogy a gyerekek kijuthassanak. A Gondnok azóta egyetlen visszatérő cseppet sem mért. Mutasd meg, mit hagytál magad után!"
+ ],
+ "echo": [
+  "A keréken két lapátsor van. Az egyik merít, a másik visszatölt. A másodikról hiányoznak a szegek.",
+  "A levéltárban a fogyasztás oszlopát gondosan vezették. A visszatérő víz rovata negyvenkét éve üres.",
+  "A salakban levélfülű lény lenyomata. A kőzet idősebb a kohónál. A lények már jóval előttünk itt voltak.",
+  "A kéregben egy régi menekülés dobog. Ugyanaz a lény tüskéket növeszt, amikor a gyökér riadót fúj, majd kicsinyei köré gömbölyödik.",
+  "A fekete folt az evakuálás napján jelent meg. Egy vastag gyökér fordult az ég felé, hogy elzárja a várost. A kapu mögül léptek indultak kifelé.",
+  "A régi rovás. Ezúttal a második oszlop is mozdul. A Gondnok feléd fordítja repedt arcát. „Ha kinyitom, ki fogja bezárni helyettem?”"
+ ],
+ "after": [
+  "A malomkerék ellenkező irányba fordul. Víz csordul egy gyökérre. Messze a lápon egy nádkapu kinyílik.",
+  "A köd felszáll. A jegyzék utolsó lapján egy kohó pecsétje vöröslik.",
+  "A kézi fújtató felsóhajt. A salak alatt talált mag az erdő felé fordul.",
+  "A szarvas leteszi az agancsát. Minden ága egy út. Az egyik végén csillagok remegnek a jégben.",
+  "A jég alatt láthatóvá válik a kiürített város. A mélyben egyetlen lámpa maradt égve.",
+  "A páncél szétnyílik. A Gondnok elengedi a kart. Nessa kinyitja a kert árkát, a lények magot hordanak bele, Bram leemeli a fölös fogaskereket. A régi malom két irányba mér. Először ugyanannyit."
+ ],
+ "epilogue": "Egy évvel később. A faluban a gyerekek minden este leolvassák a két rovást. Ma egy cseppel több érkezett vissza. Mossling a párnádra tesz egy vizes makkot. Odakint vár az erdő.",
+ "trial": [
+  "Szedj bogyót, majd etesd meg Mosslingot.",
+  "Keverj lápi ellenmérget a műhelyben.",
+  "Kovácsolj parázsoromi csizmát.",
+  "Segíts egy társadnak alakot váltani.",
+  "Készíts dérfátyoli amulettet.",
+  "Legyen házad, aratásod, etetett társad és egy teljesített falusi kérésed."
+ ],
+ "npc": [
+  "A csatorna mentén keresem a hiányzó szegeket. A száraz part is mesél.",
+  "Bogyót ültettem a kövek közé. Ha kikel, itt maradok.",
+  "A szelíd állat maga dönt, mikor jön közelebb. Neked csak a vacsorát kell hoznod.",
+  "Az egyik lepecsételt zsák még mindig nálam van. Éjjel halkan csobog.",
+  "Három csomót kötök minden hálóra. Egyet mindig a hal old ki.",
+  "Egyetlen csepp a lápi harmatból jobban fest, mint egy tál tinta.",
+  "Az első kalapácsomat apám elrejtette. Az első fogaskerekemet már én magam.",
+  "A hegy belül üreges. Néha előbb hallom a léptedet, mint ahogy meglátlak.",
+  "A buborék bent marad az üvegben. Ezért tudom, merre fújt aznap a szél.",
+  "Én a fák tegnapjában járok. A te cipődön friss sár van.",
+  "A tinta száradás közben suttog. Három nevet már kihúztam a veszteséglistáról.",
+  "A nyájam a moha felé fordul, ha a gyökér szomjas.",
+  "Kétszer indultam el délnek. A csillagok mindkétszer visszahoztak.",
+  "Az égen nincs hiány. A lencse előtt volt árnyék.",
+  "A kesztyűmben egy szem mag lapul. Megígértem, hogy tavaszig melegen tartom.",
+  "Egy kapuőrnek az utolsó távozó arcát kell megjegyeznie. Én mindegyiket látom.",
+  "A gép minden reggel számol. Most először nem nulláról indul.",
+  "A gyökereknek nincs szükségük parancsra. Áss egy árkot, ők majd megtalálják."
+ ],
+ "favours": [
+  "Nessa első kertje",
+  "Ilyen terepnaplója",
+  "Szegek a parton",
+  "A néma kaptár",
+  "A régi gázló",
+  "Egy oldott csomó",
+  "Festék a térképhez",
+  "A csempész levele",
+  "A gáti őr",
+  "A nádas alagútja",
+  "A kő hangja",
+  "Üvegbe zárt szél",
+  "A mester mintája",
+  "A kihűlt páncél",
+  "Szellőzőakna",
+  "A kihúzott név",
+  "A szétszéledt nyáj",
+  "Egy másik tegnap",
+  "A néma falka",
+  "Átjáró a kéregben",
+  "Törött lencse",
+  "Meleg magágy",
+  "Észak árnyéka",
+  "A hideg front",
+  "Olvadékvíz",
+  "A számláló próbája",
+  "Kert a mélyben",
+  "Az utolsó névsor",
+  "A gép szeme",
+  "Karbantartó járat"
+ ]
+}
