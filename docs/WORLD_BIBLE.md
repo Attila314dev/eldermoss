@@ -1,0 +1,6 @@
+# A gyökerek törvénye
+1. A Világszív élőlény. A víz, a gyökereken megtelepedő gombák és a visszahulló termés táplálják. A csatlakozások a fa évgyűrűihez hasonlóan megőrzik az áramlás nyomát. Emberi szándékot nem érzékelnek.
+2. A kivétel veszteség. A korai malom ugyanannyi időre engedte vissza a vizet, mint amennyire elterelte. Az utódok leszerelték a visszafolyó ágakat. A túlterhelt szervezet szakaszolta a hálózatot. A Hollow a bezárt szakaszokban állandósult riadó.
+3. A lények élő, mozgó szimbionták. Magot és spórát visznek a gyökerek közé. A tartós riadó védekező alakot vált ki belőlük. A sérült őrök páncéljának feltörése helyben csillapítja a jelet. Lények nem pusztulnak el távollétben.
+4. A félgép Gondnok csak a vészkapuk felett rendelkezik. A civilizációt a visszatérő víz hiányával azonosítja. A játékos ugyanazon a hálózaton, mérhető tettekkel cáfol. A hatodik kapu küszöbét a malomnál már megismerjük. A párbaj a zárlatot oldja fel, a javítás tartja nyitva.
+5. A vándor közönséges menekült. A lezárt utak miatt az erdőben rekedt, Mossling a malomhoz akarja vezetni. A főhősnek nincs kiválasztotti kiváltsága. Az expedíciók változó mellékgyökereken játszódnak, a települést és a főutakat nem írják át.
