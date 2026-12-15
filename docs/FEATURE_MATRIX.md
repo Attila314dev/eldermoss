@@ -14,4 +14,3 @@
 | Mentés | 3 hely, IndexedDB, localStorage tartalék, ellenőrző összeg, előző mentés, fájlcsere, két régi séma beolvasása | Hosszú távú migráció és több eszköz közötti kézi teszt |
 | Offline | Helyi betűk, telepíthető webalkalmazás, egyfájlos kiadás, maximum 8 órányi passzív gyűjtés | Android telepítés és iOS Safari ellenőrzése |
 | Játékidő | A kampány rövid változata végigszimulálható | A 20–30 perces első kaland és a 12 órás teljes játék nem igazolt. |
-

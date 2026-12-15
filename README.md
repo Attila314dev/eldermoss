@@ -38,6 +38,7 @@ npm run simulate
 python -m pip install playwright
 python -m playwright install chromium
 npm run e2e
+python tests/campaign.py
 ```
 
 A `CHROMIUM_BIN` környezeti változóval külön Chromium bináris választható. A böngészőteszt saját helyi szervert indít. A képernyőképek a `docs/screens/` mappába kerülnek.
@@ -51,4 +52,3 @@ A Render statikus webhelyként a `dist` könyvtárat szolgálja ki. A játék ne
 - [Mérések](docs/MEASUREMENTS.md)
 - [Világszabályok](docs/WORLD_BIBLE.md) és [történeti időrend](docs/STORY_TIMELINE.md)
 - [Változásnapló](CHANGELOG.md)
-
