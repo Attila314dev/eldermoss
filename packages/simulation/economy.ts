@@ -54,6 +54,7 @@ export function craft(world: World, station: string, id: string) {
   const bag = { ...inventory(world) }
   const next = state.owned + recipe.amount
   if (!Number.isSafeInteger(next)) return 'bag-full'
+  if (bag.garden && bag.herb) bag['farm-harvested'] = 1 // Preserve the completed legacy garden quest before consuming herbs.
   for (const { id, need } of state.inputs) bag[id] -= need
   bag[recipe.output] = next
   awardProfession(world, bag, 'crafting', recipe.xp)
