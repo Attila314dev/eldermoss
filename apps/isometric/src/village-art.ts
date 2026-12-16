@@ -1,16 +1,11 @@
 import type { Scene } from 'phaser'
 import { generateTiles, noise, type Region } from '../../../packages/simulation/regions.ts'
+import { characters } from '../../../packages/content/characters.ts'
 import { project } from './projection.ts'
 
-const villagers: Record<string, { hu: string; en: string; color: string; frame: number; role: string }> = {
-  smith: { hu: 'Bram, a kovács', en: 'Bram, the blacksmith', color: '#97644d', frame: 0, role: 'smith' },
-  cook: { hu: 'Mira, a szakács', en: 'Mira, the cook', color: '#d3c7a2', frame: 3, role: 'cook' },
-  merchant: { hu: 'Orin, a kereskedő', en: 'Orin, the merchant', color: '#767c99', frame: 0, role: 'merchant' },
-  'villager-anna': { hu: 'Anna, a gazda', en: 'Anna, the farmer', color: '#8a9b71', frame: 3, role: 'farmer' },
-  'villager-borin': { hu: 'Borin', en: 'Borin', color: '#8a8770', frame: 0, role: 'villager' },
-  'villager-lina': { hu: 'Lina', en: 'Lina', color: '#ac8178', frame: 3, role: 'villager' },
-}
-export const villagerNames = villagers
+export const villagerNames = Object.fromEntries(characters.map((c) => [c.id, {
+  hu: c.name + ', ' + c.hu, en: c.name + ', ' + c.en,
+}])) as Record<string, { hu: string; en: string } | undefined>
 const houses: Record<string, { hue: number; brightness: number; sign: string }> = {
   'smith-house': { hue: -8, brightness: .91, sign: 'smith' },
   'cook-house': { hue: 12, brightness: 1.05, sign: 'cook' },
@@ -99,17 +94,10 @@ export function villageTextures(scene: Scene) {
     if (h.sign) sign(g, h.sign, 230, 160)
     frame(scene, g, 14, 8, 245, 60)
   })
-  // Original hand-painted character silhouettes, selectively recolored instead of geometric replacements.
-  for (const [id, v] of Object.entries(villagers)) canvas(scene, id, 256, 256, (g) => {
-    frame(scene, g, v.frame, 0, 0, 256)
-    g.globalCompositeOperation = 'source-atop'
-    g.globalAlpha = .24
-    g.fillStyle = v.color
-    g.fillRect(0, 0, 256, 256)
-    g.globalAlpha = 1
-    g.globalCompositeOperation = 'source-over'
-    if (v.role !== 'villager' && v.role !== 'farmer') sign(g, v.role, 206, 177)
-    if (v.role === 'farmer') frame(scene, g, 10, 178, 174, 76)
+  // The atlas is a 5 × 5 grid with transparent 192 × 224 cells and a shared foot anchor.
+  const roster = scene.textures.get('characters').getSourceImage() as HTMLImageElement
+  for (const c of characters) canvas(scene, c.id, 256, 256, (g) => {
+    g.drawImage(roster, (c.frame % 5) * 192, Math.floor(c.frame / 5) * 224, 192, 224, 24, 0, 208, 243)
   })
   canvas(scene, 'gate-sprite', 256, 256, (g) => frame(scene, g, 15, 0, 0, 256))
   canvas(scene, 'wind-grass', 256, 256, (g) => frame(scene, g, 14, 0, 0, 256))
