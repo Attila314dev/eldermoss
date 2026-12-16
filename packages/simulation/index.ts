@@ -9,6 +9,7 @@ import {
   type Point,
 } from '@eldermoss/core'
 import { map } from './level.ts'
+import { cellKey, extraSites, extraTemplates, forestGate, regionAt, regionEntry, regionGate, offsetFor, villageBlocked, villageSites, type Region } from './regions.ts'
 import rules from '../content/reactions.json' with { type: 'json' }
 export { map }
 const engine = new EffectEngine(rules)
@@ -18,17 +19,12 @@ const origin = (e: Entity) => {
   if (!e.components.position) throw Error('Missing position')
   return e.components.position
 }
-const inside = (p: Point) =>
-  Number.isInteger(p.x) &&
-  Number.isInteger(p.y) &&
-  p.x >= 0 &&
-  p.y >= 0 &&
-  p.x < map.width &&
-  p.y < map.height
+const inside = (p: Point) => regionAt(p) !== undefined
 const dist = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
 const shoreline = map.waterTiles.map(([x, y]) => ({ x, y }))
-const water = new Set(shoreline.map(tile))
-const templates: Record<string, Components> = map.templates
+const water = new Set(shoreline.map(cellKey))
+const buildings = villageBlocked()
+const templates: Record<string, Components> = { ...map.templates, ...extraTemplates }
 function place(world: World, kind: string, position: Point, id?: string) {
   return world.create(
     kind,
@@ -41,7 +37,10 @@ function validateWorld(world: World) {
   if (world.map !== map.map || !map.elements.every((k) => world.elements.includes(k)))
     throw Error('Unknown world')
   const seen = new Set<number>()
-  for (const instance of map.instances) {
+  const extras = extraSites(world.seed)
+  const extended = Boolean(world.get(forestGate.id))
+  const required = extended ? [...map.instances, forestGate, ...villageSites] : map.instances
+  for (const instance of required) {
     const existing = world.get(instance.id)
     if (
       !existing ||
@@ -54,9 +53,11 @@ function validateWorld(world: World) {
     const p = origin(e),
       c = e.components
     const base = templates[e.kind]
-    if (!base || !inside(p) || seen.has(tile(p)) || water.has(tile(p)) !== (e.id === 'pool'))
+    if (!base || !inside(p) || (!extended && regionAt(p) !== 'forest') || seen.has(cellKey(p)) || water.has(cellKey(p)) !== (e.id === 'pool') || (buildings.has(cellKey(p)) && e.kind !== 'house'))
       throw Error('Invalid tile')
-    if (!map.instances.some((i) => i.id === e.id) && !map.spawnable.includes(e.kind))
+    const extra = extended ? extras.find((i) => i.id === e.id) : undefined
+    if (extra && (extra.kind !== e.kind || dist(extra, p) !== 0)) throw Error('Invalid regional site')
+    if (!required.some((i) => i.id === e.id) && !extra && !map.spawnable.includes(e.kind))
       throw Error('Invalid spawn')
     if (
       c.life !== base.life ||
@@ -68,7 +69,7 @@ function validateWorld(world: World) {
       c.interaction.range !== 1
     )
       throw Error('Incompatible components')
-    seen.add(tile(p))
+    seen.add(cellKey(p))
   }
 }
 
@@ -78,11 +79,16 @@ export class Session {
     validateWorld(world)
     this.world = world
   }
-  static start(seed = 314) {
+  static start(seed = 314, region: Region = 'forest') {
     const world = new World(seed, map.map)
     for (const element of map.elements) world.register(element)
     for (const { kind, id, x, y } of map.instances) place(world, kind, { x, y }, id)
-    return new Session(world)
+    const session = new Session(world)
+    if (region === 'village') {
+      session.enableRegions()
+      world.set('player', 'position', regionEntry.village)
+    }
+    return session
   }
   static restore(raw: string) {
     const decoded = decode(raw)
@@ -100,36 +106,56 @@ export class Session {
     if (!hero) throw Error('Missing player')
     return origin(hero)
   }
+  get region(): Region { return regionAt(this.player) ?? 'forest' }
+  get gate() { return regionGate[this.region] }
+  enableRegions() {
+    if (this.world.get(forestGate.id)) return
+    if (dist(this.player, forestGate) === 0) this.world.set('player', 'position', regionEntry.forest)
+    for (const site of extraSites(this.world.seed)) {
+      if (this.world.get(site.id) || this.at(site)) continue
+      place(this.world, site.kind, { x: site.x, y: site.y }, site.id)
+    }
+  }
+  travel() {
+    if (!this.inReach(this.gate)) return false
+    const next = this.region === 'village' ? 'forest' : 'village'
+    const entry = regionEntry[next]
+    const cells = [entry, ...[-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: entry.x + dx, y: entry.y + dy })))]
+    const free = cells.find((p) => regionAt(p) === next && !this.at(p) && !buildings.has(cellKey(p)))
+    if (!free) return false
+    this.world.set('player', 'position', free)
+    return true
+  }
   private walls() {
-    const occupied = new Set(water)
+    const occupied = new Set([...water, ...buildings])
     for (const e of this.world.all)
-      if (e.id !== 'player' && e.components.interaction?.solid) occupied.add(tile(origin(e)))
-    return (p: Point) => !inside(p) || occupied.has(tile(p))
+      if (e.id !== 'player' && e.components.interaction?.solid) occupied.add(cellKey(origin(e)))
+    return (p: Point) => regionAt(p) !== this.region || occupied.has(cellKey(p))
   }
   at(p: Point) {
     if (!inside(p)) return
-    if (water.has(tile(p))) return this.world.get('pool')
-    return this.world.all.find((e) => tile(origin(e)) === tile(p))
+    if (water.has(cellKey(p))) return this.world.get('pool')
+    return this.world.all.find((e) => cellKey(origin(e)) === cellKey(p))
   }
   inReach(id: string, from = this.player) {
     const target = this.world.get(id)
-    if (!target) return false
+    if (!target || regionAt(origin(target)) !== regionAt(from)) return false
     const cells = id === 'pool' ? shoreline : [origin(target)]
     return cells.some((p) => dist(p, from) <= (target.components.interaction?.range ?? 0))
   }
   // Breadth-first search with fixed ordering. Occupied cells are approached from a free side.
   route(to: Point): Point[] | null {
-    if (!inside(to)) return null
+    if (regionAt(to) !== this.region) return null
     const target = this.at(to),
       blocked = this.walls(),
       start = this.player
     const queue = [start],
-      parent = new Map<number, Point | null>([[tile(start), null]])
+      parent = new Map<number, Point | null>([[cellKey(start), null]])
     for (let i = 0; i < queue.length; i++) {
       const p = queue[i]
       if (target ? this.inReach(target.id, p) : dist(p, to) === 0) {
         const path: Point[] = []
-        for (let q: Point | null = p; q && tile(q) !== tile(start); q = parent.get(tile(q)) ?? null)
+        for (let q: Point | null = p; q && cellKey(q) !== cellKey(start); q = parent.get(cellKey(q)) ?? null)
           path.push(q)
         return path.reverse()
       }
@@ -140,9 +166,9 @@ export class Session {
         [0, 1],
       ]) {
         const q = { x: p.x + dx, y: p.y + dy }
-        if (blocked(q) || parent.has(tile(q))) continue
+        if (blocked(q) || parent.has(cellKey(q))) continue
         queue.push(q)
-        parent.set(tile(q), p)
+        parent.set(cellKey(q), p)
       }
     }
     return null
@@ -179,7 +205,7 @@ export class Session {
       blocked = this.walls(),
       free: Point[] = []
     for (let y = 1; y < map.height - 1; y++)
-      for (let x = 1; x < map.width - 1; x++) {
+      for (let x = offsetFor(this.region) + 1; x < offsetFor(this.region) + map.width - 1; x++) {
         const q = { x, y }
         if (dist(p, q) > 1 && dist(p, q) <= 5 && !blocked(q)) free.push(q)
       }
