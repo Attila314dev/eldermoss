@@ -1,3 +1,4 @@
+import { regionAt } from './regions.ts'
 import type { Session } from './index.ts'
 
 export type Text = readonly [string, string]
@@ -59,10 +60,12 @@ export function questTarget(session: Session, step: QuestStep): string | undefin
   if (r.type !== 'resource') return session.world.get(r.target) ? r.target : undefined
   const bag = session.world.get('player')?.components.inventory ?? {}
   let best: { id: string; length: number } | undefined
+  let remote = false
   for (const e of session.world.all) {
     if (e.kind !== r.kind || bag['gathered-' + e.id] || !e.components.position) continue
+    if (regionAt(e.components.position) !== session.region) { remote = true; continue }
     const path = session.route(e.components.position)
     if (path && (!best || path.length < best.length)) best = { id: e.id, length: path.length }
   }
-  return best?.id
+  return best?.id ?? (remote ? session.gate : undefined)
 }
