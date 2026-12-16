@@ -401,3 +401,10 @@ dialog h2 {
 .recipe-card summary { padding:8px 0; cursor:pointer; color:#e1c88e; }
 .recipe-card ul { margin:5px 0; padding-left:17px; font-size:12px; line-height:1.55; }
 @media(max-width:360px) { #roots-bag { font-size:10px; } #inventory-open, #profession-open { padding:4px 6px; } }
+
+#residents-open { min-height:36px; padding:4px 8px; color:var(--gold); background:#263c2d; }
+#residents-dialog { box-sizing:border-box; width:min(440px,94vw); max-height:84dvh; overflow:auto; }
+#residents-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#residents-list button { display:flex; flex-direction:column; gap:4px; align-items:center; min-height:118px; padding:6px; background:#0b211d; border:1px solid #b4b27687; font-size:12px; }
+.resident-portrait { width:68px; height:79.333px; background-image:url('/art/characters.webp'); background-size:500% 500%; background-repeat:no-repeat; flex-shrink:0; }
+#residents-list button:disabled { opacity:.5; }
