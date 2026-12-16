@@ -4,12 +4,13 @@ import { effects } from '../../../packages/simulation/index.ts'
 import { gatheringSource, gatheringMarker } from '../../../packages/simulation/professions.ts'
 import { ProfessionPanel, materialName } from './profession-panel.ts'
 import { QuestTracker } from './quest-tracker.ts'
+import { villagerNames } from './village-art.ts'
 import { Field } from './scene.ts'
 import { SaveSlot } from './storage.ts'
 import { t, el, label, common, icon, value, subject, eventText } from './shared.ts'
 import './game.css'
 async function init() {
-  const slot = await SaveSlot.connect()
+  const slot = await SaveSlot.connect(true)
   const scene = new Field(slot)
   const { session } = scene
   const help = t('Irányítás', 'Controls')
@@ -17,7 +18,7 @@ async function init() {
   el('hud').innerHTML = `
     <div id="top">
       <div class="topline">
-        <div class="identity"><div class="brand">Eldermoss</div><div class="over">Roots of Life &nbsp; · &nbsp; Neutral</div></div>
+        <div class="identity"><div class="brand">Eldermoss</div><div class="over">${session.region === 'village' ? t('Mohafalva', 'Moss village') : t('Az erdő', 'The forest')}</div></div>
         <div class="controls"><button id="help" aria-label="${help}">${icon('help')}</button>
         <button id="locale"></button><a class="button" id="switch" aria-label="Developer Lab" href="/lab/">${icon('lab')}Lab</a></div>
       </div>
@@ -26,7 +27,7 @@ async function init() {
     </div>
     <div id="dock">
       <div id="target-bar"><div id="target-readout"><b id="name"></b><span id="value"></span></div><div id="feedback" aria-live="polite">${t('Az erdő ébred…', 'The forest stirs…')}</div></div>
-      <div id="roots-panel"><div id="material-header"><div id="roots-bag"></div><button id="profession-open">${t('Szakmák', 'Skills')}</button></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
+      <div id="roots-panel"><div id="region-nav"><span>${session.region === 'village' ? t('Mohafalva · település', 'Moss village · settlement') : t('Erdei tisztás · vadon', 'Forest glade · wilderness')}</span><button id="region-exit">${session.region === 'village' ? t('Erdő →', 'Forest →') : t('Falu →', 'Village →')}</button></div><div id="material-header"><div id="roots-bag"></div><button id="profession-open">${t('Szakmák', 'Skills')}</button></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
       <div id="slots">${effects.map((name, i) => `<button data-cast="${name}" id="cast-${name}"><span>${icon(name)}</span>${label(name)}<kbd>${i + 1}</kbd></button>`).join('')}</div>
     </div>
     <dialog id="quest-journal"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2>${t('Küldetésnapló', 'Quest journal')}</h2><p>${t('Válassz követendő küldetést. A felső sáv a következő célhoz vezet.', 'Choose a quest to track. The top banner guides you to the next objective.')}</p><div id="quest-list"></div></dialog>
@@ -45,6 +46,7 @@ async function init() {
     guide.showModal()
   }
   const professionPanel = new ProfessionPanel(session.world, () => scene.stopInput())
+  el('region-exit').onclick = () => scene.choose(session.gate)
   const tracker = new QuestTracker(session, (id) => scene.choose(id), () => scene.stopInput())
   for (const name of effects) el(`cast-${name}`).onclick = () => scene.cast(name)
   const hint = el('feedback')
@@ -81,6 +83,43 @@ async function init() {
       }
     }
     el('roots-actions').replaceChildren()
+    if (target?.kind === 'gate') {
+      const button = document.createElement('button')
+      button.id = 'travel-region'
+      button.textContent = session.region === 'village' ? t('Belépés az erdőbe', 'Enter forest') : t('Vissza Mohafalvára', 'Return to village')
+      button.disabled = !session.inReach(target.id)
+      button.onclick = async () => {
+        if (slot.state === 'corrupt' || slot.state === 'conflict' || slot.state === 'temporary') { el('roots-story').textContent = t('Az utazáshoz működő mentés szükséges.', 'Travel needs working save storage.'); return }
+        scene.stopInput()
+        const previous = session.player
+        if (!session.travel()) return
+        button.disabled = true
+        el('roots-story').textContent = t('Új terület betöltése…', 'Loading new region…')
+        await slot.save()
+        if (slot.state === 'saved') location.reload()
+        else { session.world.set('player', 'position', previous); updateRoots(); el('roots-story').textContent = t('Az utazás nem menthető.', 'Travel could not be saved.') }
+      }
+      el('roots-actions').append(button)
+    }
+    if (target?.kind === 'villager') {
+      const button = document.createElement('button')
+      button.id = 'village-talk'
+      button.textContent = t('Beszélgetés', 'Talk')
+      button.disabled = !session.inReach(target.id)
+      button.onclick = () => {
+        const lines: Record<string, [string,string]> = {
+          smith: ['Bram: A jó szerszám türelmet kér. A műhely még készül.', 'Bram: A good tool takes patience. The forge is still being prepared.'],
+          cook: ['Mira: Friss fűszerek illatát hozza a szél az erdőből.', 'Mira: The wind carries the scent of fresh herbs from the forest.'],
+          merchant: ['Orin: A portékáim még úton vannak.', 'Orin: My wares are still on the road.'],
+          'villager-anna': ['Anna: Üdv Mohafalván, vándor!', 'Anna: Welcome to Moss village, wanderer!'],
+          'villager-borin': ['Borin: A tisztás felé vezető út a falu szélén van.', 'Borin: The path to the glade is at the edge of town.'],
+          'villager-lina': ['Lina: A virágok ma különösen szépek.', 'Lina: The flowers are especially lovely today.'],
+        }
+        const line = lines[target.id]
+        if (line) el('roots-story').textContent = t(line[0],line[1])
+      }
+      el('roots-actions').append(button)
+    }
     for (const [action, hu, en] of actions) {
       if (!allowed.includes(action)) continue
       const btn = document.createElement('button')
@@ -103,6 +142,7 @@ async function init() {
       }
       el('roots-actions').append(btn)
     }
+    if (!el('roots-story').textContent && session.region === 'village') el('roots-story').textContent = t('Üdv Mohafalván! Fedezd fel a falut, vagy indulj az erdőbe.', 'Welcome to Moss village! Explore town or head to the forest.')
     if (!el('roots-story').textContent) el('roots-story').textContent = bag.relic ? t('A gyökérpecsét nyitva.', 'The root seal is open.') : t('Koppints a küldetéssávra a következő célhoz.', 'Tap the quest banner to find the next objective.')
   }
   scene.notify = (feedback) => {
@@ -116,7 +156,8 @@ async function init() {
     tracker.refresh()
     const selected = session.world.get(scene.selected)
     el('target-readout').hidden = !selected
-    el('name').textContent = selected ? subject(selected) : ''
+    const npc = selected && villagerNames[selected.id]
+    el('name').textContent = npc ? t(npc.hu,npc.en) : selected?.kind === 'gate' ? t('Átjáró', 'Trail gate') : selected?.kind === 'house' ? t('Ház', 'House') : selected ? subject(selected) : ''
     el('value').textContent = selected ? value(selected) : ''
     const approaching = t('Úton a célponthoz…', 'Approaching…')
     hint.textContent =
