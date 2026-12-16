@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { characters } from '../../packages/content/characters.ts'
 import { Session } from '../../packages/simulation/index.ts'
-import { generateTiles, forestSites, regionAt, villageSites } from '../../packages/simulation/regions.ts'
+import { generateTiles, forestSites, regionAt, villageSites, visitorSites } from '../../packages/simulation/regions.ts'
 function approach(s: Session, id: string) {
   const pos = s.world.get(id)?.components.position
   if (!pos) throw Error('missing target')
@@ -43,5 +44,33 @@ describe('Regional world', () => {
     expect(old.region).toBe('forest')
     expect(old.world.get('player')?.components.inventory?.wood).toBe(2)
     expect(Session.restore(old.serialize()).world.get('smith')).toBeDefined()
+  })
+})
+
+describe('Character roster', () => {
+  it('places 25 distinct residents on reachable tiles, without moving existing stations', () => {
+    const s = Session.start(314, 'village')
+    expect(characters).toHaveLength(25)
+    expect(new Set(characters.map((c) => c.frame)).size).toBe(25)
+    expect(visitorSites).toHaveLength(19)
+    for (const character of characters) {
+      expect(s.world.get(character.id)).toBeDefined()
+      approach(s, character.id)
+    }
+    const restored = Session.restore(s.serialize())
+    expect(restored.world.get('smith')?.components.position).toEqual({ x: 25, y: 6 })
+    expect(restored.world.get('visitor-orris')?.components.life).toBe('undead')
+  })
+  it('adds missing residents to older extended saves without overwriting the player', () => {
+    const s = Session.start(314, 'village')
+    for (const site of visitorSites) s.world.remove(site.id)
+    const site = visitorSites[0]
+    s.world.set('player', 'position', { x: site.x, y: site.y })
+    const restored = Session.restore(s.serialize())
+    restored.enableRegions()
+    expect(restored.world.get(site.id)).toBeUndefined()
+    expect(restored.player).toEqual({ x: site.x, y: site.y })
+    expect(restored.world.get(visitorSites[1].id)).toBeDefined()
+    expect(Session.restore(restored.serialize()).player).toEqual(restored.player)
   })
 })
