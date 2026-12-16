@@ -12,7 +12,7 @@
     "dev:genesis": "vite --config apps/isometric/vite.config.ts",
     "build:genesis": "npm run typecheck && vite build --config apps/isometric/vite.config.ts && node tools/genesis-cache.mjs",
     "typecheck": "npm run typecheck -w @eldermoss/core && tsc --noEmit",
-    "lint": "biome lint packages apps tests/genesis tools/genesis-cache.mjs",
+    "lint": "biome lint packages apps tools/headless.ts tools/genesis-cache.mjs",
     "test:core": "npm test -w @eldermoss/core",
     "smoke:genesis": "python tests/genesis/browser.py",
     "headless": "node tools/headless.ts"
