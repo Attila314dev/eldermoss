@@ -366,3 +366,11 @@ dialog h2 {
 .quest-category { font-size: 11px; letter-spacing: .06em; color: #bfd0b6; }
 #quest-list button { width: 100%; min-height: 44px; }
 #quest-list button[aria-pressed=true] { border-color: #e2c888; color: var(--gold); }
+
+#material-header { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#profession-open { flex-shrink: 0; min-height: 44px; padding: 5px 9px; font-size: 13px; color: var(--gold); }
+#profession-dialog { box-sizing: border-box; max-height: 85dvh; width: min(428px, 92vw); overflow: auto; }
+#profession-list, #material-list { display: grid; gap: 8px; margin: 12px 0 20px; }
+#profession-list section, #material-list section { display: grid; grid-template-columns: 1fr auto; gap: 5px; background: #0b211d; border: 1px solid #b4b27687; padding: 10px; border-radius: 9px; font-size: 13px; }
+#profession-list progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: #9dc785; }
+#material-list small { grid-column: 1 / -1; color: #bfd0b6; }
