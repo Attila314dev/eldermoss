@@ -259,6 +259,36 @@ def check(browser, width, height, full=False, mobile=True):
 
 
 
+def check_resident_atlas(page):
+    page.evaluate("""async () => {
+        const img = new Image()
+        img.src = '/art/characters.webp'
+        await img.decode()
+        if (img.naturalWidth !== 960 || img.naturalHeight !== 1120) throw Error('Resident atlas size')
+        const ctx = new OffscreenCanvas(960, 1120).getContext('2d')
+        ctx.drawImage(img, 0, 0)
+        const { data } = ctx.getImageData(0, 0, 960, 1120)
+        for (let frame = 0; frame < 25; frame++) {
+            const start = (frame % 5) * 192 + Math.floor(frame / 5) * 224 * 960
+            const alpha = (x, y) => data[(start + y * 960 + x) * 4 + 3]
+            if (alpha(96, 110) !== 255) throw Error('Resident torso missing: ' + frame)
+            let solid = 0
+            for (let y = 0; y < 224; y++) for (let x = 0; x < 192; x++) {
+                const a = alpha(x, y)
+                if (!a) continue
+                if (x < 2 || x >= 190 || y < 2 || y >= 222) throw Error('Resident padding: ' + frame)
+                if (a === 255) { solid++; continue }
+                // Antialiasing is confined to the two pixels next to clear background.
+                let edge = false
+                for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++)
+                    if (!alpha(x + i, y + j)) edge = true
+                if (!edge) throw Error('Translucent resident ' + frame + ' at ' + x + ',' + y)
+            }
+            if (solid < 15000) throw Error('Incomplete resident: ' + frame)
+        }
+    }""")
+
+
 def quest_flow(browser):
     context = browser.new_context(viewport={"width": 390, "height": 844},
         has_touch=True, is_mobile=True, device_scale_factor=1)
@@ -289,12 +319,7 @@ def quest_flow(browser):
         expect(loc("[data-resident]")).to_have_count(25)
         expect(loc("[data-resident]:disabled")).to_have_count(0)
         expect(loc(".resident-portrait")).to_have_count(25)
-        assert page.evaluate("""async () => {
-            const img = new Image()
-            img.src = '/art/characters.webp'
-            await img.decode()
-            return img.naturalWidth === 960 && img.naturalHeight === 1120
-        }""")
+        check_resident_atlas(page)
         snap(page, "residents")
         loc('[data-resident="visitor-kael"]').tap()
         expect(loc("#name")).to_contain_text("Kael")

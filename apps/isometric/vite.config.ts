@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
-// Only share the two icons with the alpha public directory. Never publish its SW or profile UI.
+// Share only the icons and resident atlas from the alpha public directory.
 function notices(): Plugin {
   const deps = [
     'phaser',
@@ -20,6 +20,7 @@ function notices(): Plugin {
     )
     .join('\n\n')
   const files = new Map<string, Buffer | string>([['NOTICE.txt', text]])
+  files.set('art/characters.webp', readFileSync(file('../../public/art/characters.webp')))
   for (const size of [192, 512]) {
     const name = `icon-${size}.png`
     files.set(name, readFileSync(file(`../../public/${name}`)))
@@ -33,7 +34,8 @@ function notices(): Plugin {
         if (!value) return next()
         response.setHeader(
           'Content-Type',
-          typeof value === 'string' ? 'text/plain; charset=utf-8' : 'image/png',
+          typeof value === 'string' ? 'text/plain; charset=utf-8'
+            : name.endsWith('.webp') ? 'image/webp' : 'image/png',
         )
         response.end(value)
       })

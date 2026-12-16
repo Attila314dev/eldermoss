@@ -407,4 +407,4 @@ dialog h2 {
 #residents-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 #residents-list button { display:flex; flex-direction:column; gap:4px; align-items:center; min-height:118px; padding:6px; background:#0b211d; border:1px solid #b4b27687; font-size:12px; }
 .resident-portrait { width:68px; height:79.333px; background-image:url('/art/characters.webp'); background-size:500% 500%; background-repeat:no-repeat; flex-shrink:0; }
-#residents-list button:disabled { opacity:.5; }
+#residents-list button:disabled span:not(.resident-portrait) { opacity:.5; }
