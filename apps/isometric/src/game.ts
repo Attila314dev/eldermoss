@@ -20,7 +20,7 @@ async function init() {
         <button id="locale"></button><a class="button" id="switch" aria-label="Developer Lab" href="/lab/">${icon('lab')}Lab</a></div>
       </div>
       <div class="vitals"><span id="hp"></span><span id="pos"></span><span id="save-status"></span></div>
-      <div id="quest-header"><button id="objective"><span class="crest">${icon('leaf')}</span><span class="goal"><b id="quest-title"></b><span id="task"></span></span><span id="progress"></span></button><button id="quest-log" aria-label="${t('Küldetésnapló', 'Quest journal')}">☷</button></div>
+      <div id="quest-header"><button id="objective"><span class="crest">${icon('leaf')}</span><span class="goal"><b id="quest-title"></b><span id="task"></span></span><span id="progress"></span></button><button id="quest-log" aria-label="${t('Küldetésnapló', 'Quest journal')}">${t('Napló', 'Log')}</button></div>
     </div>
     <div id="dock">
       <div id="target-bar"><div id="target-readout"><b id="name"></b><span id="value"></span></div><div id="feedback" aria-live="polite">${t('Az erdő ébred…', 'The forest stirs…')}</div></div>
@@ -31,7 +31,7 @@ async function init() {
     <dialog id="guide"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form>
       <div class="over">Eldermoss · Genesis</div><h2>${help}</h2>
       <p>${t('Bökj a talajra a sétához. Ha megérintesz egy szereplőt vagy tárgyat, a vándor odamegy hozzá. Az alsó gombokkal egyenként 20 erősségű hatást válthatsz ki.', 'Tap the ground to walk. Tap a character or object to approach it. Use the bottom buttons to apply an effect of strength 20.')}</p>
-      <p>${t('A felső próbasáv elvezet a következő célhoz. Az élőholt épp fordítva reagál a gyógyításra és a fizikai hatásra, mint Eira.', 'Tap the trial banner to approach the next target. Healing and physical effects work in reverse on the undead compared with Eira.')}</p>
+      <p>${t('A Naplóban válassz küldetést. A felső küldetéssáv elvezet a következő célhoz. Az élőholt épp fordítva reagál a gyógyításra és a fizikai hatásra, mint Eira.', 'Choose a quest in the journal. Tap the quest banner to approach the next target. Healing and physical effects work in reverse on the undead compared with Eira.')}</p>
       <p>${t('Billentyűzeten WASD vagy nyilak a mozgáshoz, Q E Z C az átlókhoz, szóköz a célhoz, 1–4 a hatásokhoz.', 'Move with WASD or arrows, use Q E Z C for diagonals, Space to approach a goal and 1–4 for effects.')}</p>
       <p>${t('A Labban ugyanezt a világot vizsgálhatod, exportálhatod vagy indíthatod újra.', 'Inspect, export or reset this world in the Lab.')}</p>
     </dialog>`
@@ -87,7 +87,7 @@ async function init() {
       }
       el('roots-actions').append(btn)
     }
-    if (!el('roots-story').textContent) el('roots-story').textContent = bag.relic ? t('A gyökérpecsét nyitva.', 'The root seal is open.') : t('Gyógyítsd meg Eirát, beszélj vele, gyűjts fát és követ.', 'Heal Eira, talk to her, gather wood and stone.')
+    if (!el('roots-story').textContent) el('roots-story').textContent = bag.relic ? t('A gyökérpecsét nyitva.', 'The root seal is open.') : t('Koppints a küldetéssávra a következő célhoz.', 'Tap the quest banner to find the next objective.')
   }
   scene.notify = (feedback) => {
     updateRoots()
