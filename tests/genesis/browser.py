@@ -36,6 +36,16 @@ def ready(page):
     page.wait_for_timeout(250)
 
 
+def enter_forest(page):
+    expect(page.locator("#region-nav")).to_contain_text("Mohafalva")
+    page.locator("#region-exit").click()
+    expect(page.locator("#travel-region")).to_be_enabled()
+    page.locator("#travel-region").click()
+    page.wait_for_load_state("load")
+    ready(page)
+    expect(page.locator("#region-nav")).to_contain_text("Erdei tisztás")
+
+
 def snap(page, name):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.screenshot(path=OUT / f"{name}.png", full_page=True)
@@ -80,6 +90,7 @@ def check(browser, width, height, full=False, mobile=True):
         page.goto(url + "/")
         ready(page)
         print(width, "ready incl. settle (ms)", round((time.monotonic() - start) * 1000), flush=True)
+        enter_forest(page)
         expect(loc("#pos")).to_have_text("8 · 8")
         tap("quest-log")
         loc('[data-quest="trial"]').click()
@@ -228,7 +239,7 @@ def check(browser, width, height, full=False, mobile=True):
         expect(loc("#save-status")).to_have_attribute("data-state","corrupt")
         page.wait_for_selector("body[data-ready=true] canvas")
         page.keyboard.press("q")
-        expect(loc("#pos")).to_have_text("7 · 8")
+        expect(loc("#pos")).to_have_text("27 · 8")
         page.reload()
         expect(loc("#save-status")).to_have_attribute("data-state","corrupt")
         tap("switch")
@@ -266,6 +277,7 @@ def quest_flow(browser):
     try:
         page.goto(url + "/")
         ready(page)
+        enter_forest(page)
         expect(loc("#quest-title")).to_have_text("A gyökerek titka")
         expect(loc("#progress")).to_have_text("0 / 7")
         go()
@@ -321,6 +333,15 @@ def quest_flow(browser):
         expect(loc('details[data-quest-id="roots"] ul')).not_to_be_visible()
         expect(loc('details[data-quest-id="garden"] ul')).not_to_be_visible()
         snap(page, "quest-journal")
+        loc("#quest-journal form button").tap()
+        loc("#region-exit").tap()
+        expect(loc("#travel-region")).to_be_enabled()
+        loc("#travel-region").tap()
+        page.wait_for_load_state("load")
+        ready(page)
+        expect(loc("#region-nav")).to_contain_text("Mohafalva")
+        expect(loc("#progress")).to_have_text("3 / 3")
+        snap(page, "village-return")
         print("Quest journal, guidance, crafting, completion and reload OK", flush=True)
     finally:
         context.close()
