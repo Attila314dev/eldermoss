@@ -16,7 +16,7 @@ export class QuestTracker {
     el('quest-log').onclick = () => {
       this.stop()
       this.journal.showModal()
-      this.renderJournal()
+      this.renderJournal(false)
     }
     this.refresh()
   }
@@ -40,13 +40,19 @@ export class QuestTracker {
     el('progress').textContent = state.completed + ' / ' + state.steps.length
     if (this.journal.open) this.renderJournal()
   }
-  private renderJournal() {
+  private renderJournal(preserve = true) {
     const list = el('quest-list')
+    const previous = new Map(Array.from(list.querySelectorAll<HTMLDetailsElement>('details[data-quest-id]'), (node) => [node.dataset.questId, { open: node.open, done: node.dataset.done }]))
     list.replaceChildren()
-    for (const q of quests) {
-      const state = questState(this.session, q)
-      const section = document.createElement('section')
-      const head = document.createElement('h3')
+    const states = quests.map((q) => questState(this.session, q)).sort((a, b) => Number(a.done) - Number(b.done))
+    for (const state of states) {
+      const q = state.quest
+      const section = document.createElement('details')
+      section.dataset.questId = q.id
+      section.dataset.done = String(state.done)
+      const old = previous.get(q.id)
+      section.open = preserve && old && old.done === String(state.done) ? old.open : !state.done
+      const head = document.createElement('summary')
       head.textContent = translate(q.title) + ' · ' + state.completed + '/' + state.steps.length
       const category = document.createElement('div')
       category.className = 'quest-category'
@@ -68,7 +74,13 @@ export class QuestTracker {
         this.journal.close()
         this.refresh()
       }
-      section.append(category, head, steps, pin)
+      const summaryText = document.createElement('span')
+      summaryText.className = 'quest-summary-text'
+      summaryText.textContent = head.textContent
+      head.textContent = ''
+      if (state.done) summaryText.textContent = '✓ ' + summaryText.textContent
+      head.append(summaryText)
+      section.append(head, category, steps, pin)
       list.append(section)
     }
   }
