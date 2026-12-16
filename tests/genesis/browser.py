@@ -1,0 +1,257 @@
+"""Production build, no renderer handles, debug hooks or direct core calls."""
+import json
+import os
+import threading
+import time
+from functools import partial
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from playwright.sync_api import sync_playwright, expect
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "docs" / "screens" / "genesis"
+OUT.mkdir(exist_ok=True, parents=True)
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT / "dist-genesis"))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+url = os.environ.get("GENESIS_URL", f"http://127.0.0.1:{server.server_port}").rstrip("/")
+errors = []
+
+
+def watch(page):
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.set_default_timeout(12000)
+
+
+def ready(page):
+    page.wait_for_selector("body[data-ready=true] canvas")
+    expect(page.locator("#save-status")).to_have_attribute("data-state", "saved")
+    page.evaluate("document.fonts.ready")
+    page.wait_for_timeout(250)
+
+
+def snap(page, name):
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.screenshot(path=OUT / f"{name}.png", full_page=True)
+
+
+def check(browser, width, height, full=False, mobile=True):
+    context = browser.new_context(viewport={"width": width, "height": height},
+        has_touch=mobile, is_mobile=mobile, device_scale_factor=1, accept_downloads=True)
+    page = context.new_page()
+    watch(page)
+    loc = page.locator
+
+    def saved():
+        expect(loc("#save-status")).to_have_attribute("data-state", "saved")
+
+    def tap(key):
+        if mobile:
+            loc("#" + key).tap()
+        else:
+            loc("#" + key).click()
+
+    def select(key, value):
+        loc("#" + key).select_option(value)
+
+    def approach(target):
+        tap("objective")
+        expect(loc("#name")).to_contain_text(target)
+        expect(loc("#feedback")).to_have_text("Válassz hatást!")
+        page.wait_for_timeout(340)
+
+    def reaction(subject, effect, expected, strength=20):
+        select("target", subject)
+        select("effect", effect)
+        loc("#strength").fill(str(strength))
+        tap("apply")
+        expect(loc("#value")).to_contain_text(expected)
+        expect(loc("#events li").first).to_contain_text(subject)
+        saved()
+
+    try:
+        start = time.monotonic()
+        page.goto(url + "/")
+        ready(page)
+        print(width, "ready incl. settle (ms)", round((time.monotonic() - start) * 1000), flush=True)
+        expect(loc("#pos")).to_have_text("8 · 8")
+        snap(page, f"field-{width}")
+        if not mobile:
+            page.keyboard.press("q")
+            expect(loc("#pos")).to_have_text("7 · 8")
+            page.wait_for_timeout(360)
+            page.keyboard.press("q")
+            expect(loc("#feedback")).to_contain_text("Arra nem")
+            expect(loc("#pos")).to_have_text("7 · 8")
+            page.keyboard.press("ArrowDown")
+            expect(loc("#pos")).to_have_text("8 · 9")
+            page.wait_for_timeout(300)
+            page.keyboard.press("w")
+            expect(loc("#pos")).to_have_text("7 · 8")
+            page.wait_for_timeout(400)
+            page.keyboard.press("Space")
+            expect(loc("#name")).to_contain_text("Eira")
+            page.keyboard.press("2")
+            expect(loc("#value")).to_have_text("80 / 100 HP")
+            saved()
+            return
+
+        # Actual canvas hit test. The next click lands on the hero only if the camera followed.
+        zoom = min(width / 415, height / 740)
+        page.touchscreen.tap(width/2 - 96*zoom, height/2 - 86*zoom)
+        expect(loc("#name")).to_contain_text("Eira")
+        expect(loc("#pos")).to_have_text("7 · 8")
+        page.wait_for_timeout(650)
+        tap("cast-healing")
+        expect(loc("#value")).to_have_text("80 / 100 HP")
+        saved()
+        snap(page, f"target-{width}")
+        page.touchscreen.tap(width/2, height/2 - 32*zoom)
+        expect(loc("#name")).to_contain_text("Vándor")
+        if not full:
+            tap("switch")
+            expect(loc("#value")).to_have_text("80 / 100 HP")
+            snap(page, f"lab-{width}")
+            return
+
+        approach("Eira")
+        tap("cast-healing")
+        expect(loc("#progress")).to_have_text("1 / 3")
+        approach("Élőholt")
+        tap("cast-physical")
+        tap("cast-physical")
+        expect(loc("#progress")).to_have_text("2 / 3")
+        approach("Tábortűz")
+        for _ in range(4):
+            tap("cast-water")
+        expect(loc("#progress")).to_have_text("3 / 3")
+        expect(loc("#value")).to_have_text("Hő 0")
+        saved()
+        snap(page, "trial-complete")
+        pos = loc("#pos").inner_text()
+        page.reload()
+        ready(page)
+        expect(loc("#pos")).to_have_text(pos)
+        expect(loc("#progress")).to_have_text("3 / 3")
+        page.evaluate("navigator.serviceWorker.ready.then(() => true)")
+        context.set_offline(True)
+        page.reload()
+        ready(page)
+        tap("switch")
+        expect(loc("#value")).to_have_text("100 / 100 HP")
+        context.set_offline(False)
+        snap(page, f"lab-{width}")
+        reaction("eira", "physical", "83 / 100", 17)
+        reaction("eira", "healing", "94 / 100", 11)
+        reaction("echo", "healing", "80 / 100")
+        reaction("echo", "physical", "93 / 100", 13)
+        reaction("oak", "fire", "Lángol")
+        reaction("boulder", "water", "Kő")
+        expect(loc("#result")).to_contain_text("Nincs reakció")
+        select("template", "campfire")
+        tap("spawn")
+        expect(loc("#target")).to_have_value("e-1")
+        reaction("e-1", "water", "Hő 61", 19)
+        expect(loc("#props")).to_contain_text("61")
+        tap("save")
+        saved()
+        with page.expect_download() as downloaded:
+            tap("export")
+        raw = downloaded.value.path().read_bytes()
+        data = json.loads(raw)
+        assert data["schema"] == 1 and data["seed"] == 314
+        by_id = {e["id"]: e["components"] for e in data["entities"]}
+        assert by_id["e-1"]["heat"] == 61 and by_id["oak"]["statuses"] == ["burning"]
+        assert by_id["player"]["position"] == dict(zip(["x", "y"], map(int, pos.split(" · "))))
+        loc("#seed").fill("0")
+        page.once("dialog", lambda dialog: dialog.accept())
+        tap("reset")
+        expect(loc("#seed-now")).to_have_text("Seed 0")
+        expect(loc("#value")).to_have_text("60 / 100 HP")
+        saved()
+
+        def upload(blob):
+            loc("#file").set_input_files({"name":"world.json","mimeType":"application/json","buffer":blob})
+
+        upload(b'{"schema":999}')
+        expect(loc("#data-message")).to_contain_text("Hibás fájl")
+        expect(loc("#seed-now")).to_have_text("Seed 0")
+        page.once("dialog", lambda dialog: dialog.accept())
+        upload(raw)
+        expect(loc("#seed-now")).to_have_text("Seed 314")
+        saved()
+        tap("load")
+        expect(loc("#value")).to_have_text("94 / 100 HP")
+        select("target", "e-1")
+        expect(loc("#value")).to_have_text("Hő 61")
+        tap("locale")
+        expect(loc("html")).to_have_attribute("lang", "en")
+        expect(loc("#apply")).to_have_text("Apply effect")
+        tap("locale")
+        expect(loc("#apply")).to_have_text("Hatás alkalmazása")
+
+        stale = context.new_page()
+        watch(stale)
+        stale.goto(url + "/lab/")
+        expect(stale.locator("#value")).to_have_text("94 / 100 HP")
+        reaction("eira", "physical", "89 / 100", 5)
+        stale.locator("#apply").click()
+        expect(stale.locator("#save-status")).to_have_attribute("data-state", "conflict")
+        stale.close()
+        page.reload()
+        expect(loc("#value")).to_have_text("89 / 100 HP")
+        tap("switch")
+        ready(page)
+        expect(loc("#pos")).to_have_text(pos)
+        expect(loc("#progress")).to_have_text("1 / 3")
+        # Corrupt only the ephemeral browser context, then verify the original bytes survived.
+        page.evaluate("""async () => {
+          const db = await new Promise(resolve => {
+            const req = indexedDB.open('eldermoss-genesis')
+            req.onsuccess = () => resolve(req.result)
+          })
+          const tx = db.transaction('worlds', 'readwrite')
+          tx.objectStore('worlds').put('broken', 'current')
+          await new Promise(resolve => { tx.oncomplete = resolve })
+          db.close()
+        }""")
+        page.reload()
+        expect(loc("#save-status")).to_have_attribute("data-state","corrupt")
+        page.wait_for_selector("body[data-ready=true] canvas")
+        page.keyboard.press("q")
+        expect(loc("#pos")).to_have_text("7 · 8")
+        page.reload()
+        expect(loc("#save-status")).to_have_attribute("data-state","corrupt")
+        tap("switch")
+        page.once("dialog", lambda dialog: dialog.accept())
+        upload(raw)
+        expect(loc("#value")).to_have_text("94 / 100 HP")
+        saved()
+        print("Touch, trial, offline, Lab, saves, EN, conflict and recovery OK", flush=True)
+    except Exception:
+        snap(page, f"error-{width}")
+        print(page.locator("body").inner_text()[:900], errors[:4])
+        raise
+    finally:
+        context.close()
+
+
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN") or None, headless=True)
+        print("Chromium", browser.version)
+        check(browser, 390, 844, True)
+        check(browser, 360, 700)
+        check(browser, 430, 932)
+        check(browser, 1280, 800, mobile=False)
+        browser.close()
+        assert not errors, errors[:5]
+        print("All viewports passed. Console and page errors: 0")
+finally:
+    server.shutdown()
