@@ -110,7 +110,11 @@ export class Session {
   get gate() { return regionGate[this.region] }
   enableRegions() {
     if (this.world.get(forestGate.id)) return
-    if (dist(this.player, forestGate) === 0) this.world.set('player', 'position', regionEntry.forest)
+    if (dist(this.player, forestGate) === 0) {
+      const free = [{ x: 15, y: 8 }, { x: 16, y: 7 }, { x: 16, y: 9 }].find((p) => !this.at(p))
+      if (!free) throw Error('No safe gate entry')
+      this.world.set('player', 'position', free)
+    }
     for (const site of extraSites(this.world.seed)) {
       if (this.world.get(site.id) || this.at(site)) continue
       place(this.world, site.kind, { x: site.x, y: site.y }, site.id)
