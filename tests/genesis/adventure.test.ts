@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { quests, questState, questTarget } from '../../packages/simulation/quests.ts'
 import { Session } from '../../packages/simulation/index.ts'
 function approach(s: Session, id: string) {
   const pos = s.world.get(id)?.components.position
@@ -30,5 +31,44 @@ describe('Roots of Life', () => {
     s.apply('echo', 'physical', 40)
     expect(s.interact('echo', 'seal')).toBe('sealed')
     expect(Session.restore(s.serialize()).world.get('player')?.components.inventory?.relic).toBe(1)
+  })
+})
+
+describe('Quest tracker', () => {
+  it('resolves reachable unharvested resources and keeps consumed crafting steps complete', () => {
+    const s = Session.start()
+    const roots = quests.find((q) => q.id === 'roots')
+    if (!roots) throw Error('missing quest')
+    expect(questState(s, roots).next?.id).toBe('heal')
+    approach(s, 'eira')
+    s.apply('eira', 'healing', 40)
+    expect(questState(s, roots).next?.id).toBe('talk')
+    s.interact('eira', 'speak')
+    for (let i = 0; i < 2; i++) {
+      const next = questState(s, roots).next
+      if (!next) throw Error('missing step')
+      expect(next.id).toBe('wood')
+      const target = questTarget(s, next)
+      if (!target) throw Error('missing tree')
+      expect(target).toBeTruthy()
+      approach(s, target)
+      expect(s.interact(target, 'gather')).toBe('gathered')
+    }
+    const next = questState(s, roots).next
+      if (!next) throw Error('missing step')
+    expect(next.id).toBe('stone')
+    const rock = questTarget(s, next)
+    if (!rock) throw Error('missing rock')
+    approach(s, rock)
+    s.interact(rock, 'gather')
+    expect(questState(s, roots).next?.id).toBe('craft')
+    approach(s, 'hearth')
+    s.interact('hearth', 'craft')
+    expect(questState(s, roots).next?.id).toBe('guardian')
+    expect(questState(Session.restore(s.serialize()), roots).completed).toBe(5)
+    approach(s, 'echo')
+    s.apply('echo', 'physical', 40)
+    s.interact('echo', 'seal')
+    expect(questState(s, roots).done).toBe(true)
   })
 })
