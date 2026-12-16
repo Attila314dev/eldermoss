@@ -355,8 +355,11 @@ dialog h2 {
 #quest-log { width: 54px; flex: 0 0 54px; background: #102e29ed; border: 1px solid #ceb480b8; color: var(--gold); font-size: 13px; border-radius: 12px; }
 #quest-journal { box-sizing: border-box; max-height: 85dvh; width: min(428px, 92vw); overflow: auto; }
 #quest-list { display: grid; gap: 12px; }
-#quest-list section { background: #0b211d; border: 1px solid #b4b27687; padding: 12px; border-radius: 12px; }
-#quest-list h3 { margin: 4px 0 8px; color: var(--gold); font-size: 18px; }
+#quest-list details { background: #0b211d; border: 1px solid #b4b27687; padding: 12px; border-radius: 12px; }
+#quest-list summary { min-height: 44px; cursor: pointer; color: var(--gold); font-size: 17px; line-height: 1.4; padding: 10px 0; }
+#quest-list details[data-done=true] summary { color: #a4d8a0; }
+#quest-list details[open] summary { border-bottom: 1px solid #b4b27645; margin-bottom: 8px; }
+#quest-list summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 #quest-list ul { list-style: none; padding: 0; margin: 8px 0 10px; }
 #quest-list li { padding: 3px 0; font-size: 14px; line-height: 1.35; }
 #quest-list .quest-done { color: #a4d8a0; }
