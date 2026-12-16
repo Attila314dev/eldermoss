@@ -40,8 +40,8 @@ def enter_forest(page):
     expect(page.locator("#region-nav")).to_contain_text("Mohafalva")
     page.locator("#region-exit").click()
     expect(page.locator("#travel-region")).to_be_enabled()
-    page.locator("#travel-region").click()
-    page.wait_for_load_state("load")
+    with page.expect_navigation(wait_until="load"):
+        page.locator("#travel-region").click()
     ready(page)
     expect(page.locator("#region-nav")).to_contain_text("Erdei tisztás")
 
@@ -90,6 +90,7 @@ def check(browser, width, height, full=False, mobile=True):
         page.goto(url + "/")
         ready(page)
         print(width, "ready incl. settle (ms)", round((time.monotonic() - start) * 1000), flush=True)
+        snap(page, f"village-{width}")
         enter_forest(page)
         expect(loc("#pos")).to_have_text("8 · 8")
         tap("quest-log")
@@ -336,8 +337,8 @@ def quest_flow(browser):
         loc("#quest-journal form button").tap()
         loc("#region-exit").tap()
         expect(loc("#travel-region")).to_be_enabled()
-        loc("#travel-region").tap()
-        page.wait_for_load_state("load")
+        with page.expect_navigation(wait_until="load"):
+            loc("#travel-region").tap()
         ready(page)
         expect(loc("#region-nav")).to_contain_text("Mohafalva")
         expect(loc("#progress")).to_have_text("3 / 3")
