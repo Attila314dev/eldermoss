@@ -10,7 +10,7 @@ import {
   type Point,
 } from '@eldermoss/core'
 import { map } from './level.ts'
-import { cellKey, extraSites, extraTemplates, forestGate, regionAt, regionEntry, regionGate, offsetFor, villageBlocked, villageSites, type Region } from './regions.ts'
+import { cellKey, extraSites, extraTemplates, forestGate, regionAt, regionEntry, regionGate, offsetFor, villageBlocked, villageSites, visitorSites, type Region } from './regions.ts'
 import rules from '../content/reactions.json' with { type: 'json' }
 export { map }
 const engine = new EffectEngine(rules)
@@ -110,7 +110,12 @@ export class Session {
   get region(): Region { return regionAt(this.player) ?? 'forest' }
   get gate() { return regionGate[this.region] }
   enableRegions() {
-    if (this.world.get(forestGate.id)) return
+    if (this.world.get(forestGate.id)) {
+      for (const site of visitorSites) {
+        if (!this.world.get(site.id) && !this.at(site)) place(this.world, site.kind, { x: site.x, y: site.y }, site.id)
+      }
+      return
+    }
     if (dist(this.player, forestGate) === 0) {
       const free = [{ x: 15, y: 8 }, { x: 16, y: 7 }, { x: 16, y: 9 }].find((p) => !this.at(p))
       if (!free) throw Error('No safe gate entry')
