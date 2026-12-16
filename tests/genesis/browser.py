@@ -245,10 +245,75 @@ def check(browser, width, height, full=False, mobile=True):
         context.close()
 
 
+
+def quest_flow(browser):
+    context = browser.new_context(viewport={"width": 390, "height": 844},
+        has_touch=True, is_mobile=True, device_scale_factor=1)
+    page = context.new_page()
+    watch(page)
+    loc = page.locator
+
+    def go():
+        loc("#objective").tap()
+        expect(loc("#feedback")).to_have_text("Válassz hatást!")
+        page.wait_for_timeout(350)
+
+    def act(action):
+        button = loc('[data-action="' + action + '"]')
+        expect(button).to_be_enabled()
+        button.tap()
+
+    try:
+        page.goto(url + "/")
+        ready(page)
+        expect(loc("#quest-title")).to_have_text("A gyökerek titka")
+        expect(loc("#progress")).to_have_text("0 / 7")
+        go()
+        loc("#cast-healing").tap()
+        loc("#cast-healing").tap()
+        go()
+        act("speak")
+        for _ in range(3):
+            go()
+            act("gather")
+        go()
+        act("craft")
+        expect(loc("#progress")).to_have_text("5 / 7")
+        go()
+        loc("#cast-physical").tap()
+        loc("#cast-physical").tap()
+        go()
+        act("seal")
+        expect(loc("#progress")).to_have_text("7 / 7")
+        expect(loc("#save-status")).to_have_attribute("data-state", "saved")
+        loc("#quest-log").tap()
+        expect(loc("#quest-list")).to_contain_text("A gyökerek titka · 7/7")
+        loc('[data-quest="garden"]').click()
+        expect(loc("#quest-title")).to_have_text("Tóparti kert")
+        go()
+        act("gather")
+        go()
+        act("plant")
+        go()
+        act("harvest")
+        expect(loc("#progress")).to_have_text("3 / 3")
+        expect(loc("#save-status")).to_have_attribute("data-state", "saved")
+        page.reload()
+        ready(page)
+        expect(loc("#quest-title")).to_have_text("Tóparti kert")
+        expect(loc("#progress")).to_have_text("3 / 3")
+        loc("#quest-log").tap()
+        expect(loc("#quest-list")).to_contain_text("A gyökerek titka · 7/7")
+        snap(page, "quest-journal")
+        print("Quest journal, guidance, crafting, completion and reload OK", flush=True)
+    finally:
+        context.close()
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN") or None, headless=True)
         print("Chromium", browser.version)
+        quest_flow(browser)
         check(browser, 390, 844, True)
         check(browser, 360, 700)
         check(browser, 430, 932)
