@@ -1,3 +1,4 @@
+import { adventure, type Action } from './adventure.ts'
 import {
   World,
   EffectEngine,
@@ -167,6 +168,10 @@ export class Session {
   }
   apply(id: string, effect: string, strength: number) {
     return engine.apply(this.world, id, effect, strength)
+  }
+  interact(id: string, action: Action) {
+    if (!this.inReach(id)) return 'approach'
+    return adventure(this.world, id, action)
   }
   spawn(kind: string) {
     if (!map.spawnable.includes(kind)) throw Error('Unknown template')
