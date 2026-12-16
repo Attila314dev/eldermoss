@@ -1,4 +1,5 @@
 import { adventure, type Action } from './adventure.ts'
+import { craft, farmer, plantCrop, harvestCrop } from './economy.ts'
 import {
   World,
   EffectEngine,
@@ -201,7 +202,21 @@ export class Session {
   }
   interact(id: string, action: Action) {
     if (!this.inReach(id)) return 'approach'
+    if ((action === 'gather' || action === 'forage') && this.region !== 'forest') return 'invalid'
+    if (this.world.get(forestGate.id) && ['craft', 'plant', 'harvest'].includes(action)) return 'invalid'
     return adventure(this.world, id, action)
+  }
+  craft(station: string, recipe: string) {
+    if (!this.inReach(station)) return 'approach'
+    return craft(this.world, station, recipe)
+  }
+  plant(slot: number, crop: string) {
+    if (!this.inReach(farmer)) return 'approach'
+    return plantCrop(this.world, slot, crop)
+  }
+  harvest(slot: number) {
+    if (!this.inReach(farmer)) return 'approach'
+    return harvestCrop(this.world, slot)
   }
   spawn(kind: string) {
     if (!map.spawnable.includes(kind)) throw Error('Unknown template')
