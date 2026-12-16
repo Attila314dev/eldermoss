@@ -1,0 +1,240 @@
+{
+  "professions": [
+    {
+      "id": "woodcutting",
+      "name": [
+        "Favágás",
+        "Woodcutting"
+      ]
+    },
+    {
+      "id": "mining",
+      "name": [
+        "Bányászat",
+        "Mining"
+      ]
+    },
+    {
+      "id": "herbalism",
+      "name": [
+        "Gyógynövénygyűjtés",
+        "Herbalism"
+      ]
+    },
+    {
+      "id": "crafting",
+      "name": [
+        "Kézművesség",
+        "Crafting"
+      ]
+    },
+    {
+      "id": "farming",
+      "name": [
+        "Földművelés",
+        "Farming"
+      ]
+    }
+  ],
+  "thresholds": [
+    0,
+    20,
+    50,
+    100,
+    180
+  ],
+  "materials": [
+    {
+      "id": "wood",
+      "name": [
+        "Faanyag",
+        "Wood"
+      ],
+      "source": [
+        "Fák",
+        "Trees"
+      ]
+    },
+    {
+      "id": "stone",
+      "name": [
+        "Kő",
+        "Stone"
+      ],
+      "source": [
+        "Sziklák",
+        "Rocks"
+      ]
+    },
+    {
+      "id": "bark",
+      "name": [
+        "Tölgykéreg",
+        "Oak bark"
+      ],
+      "source": [
+        "Öreg tölgy",
+        "Old oak"
+      ]
+    },
+    {
+      "id": "resin",
+      "name": [
+        "Gyanta",
+        "Resin"
+      ],
+      "source": [
+        "Fenyő",
+        "Pine"
+      ]
+    },
+    {
+      "id": "flint",
+      "name": [
+        "Kovakő",
+        "Flint"
+      ],
+      "source": [
+        "Palás szikla",
+        "Slate rock"
+      ]
+    },
+    {
+      "id": "reed",
+      "name": [
+        "Nád",
+        "Reed"
+      ],
+      "source": [
+        "Tópart",
+        "Pond shore"
+      ]
+    },
+    {
+      "id": "moss-fiber",
+      "name": [
+        "Moharost",
+        "Moss fibre"
+      ],
+      "source": [
+        "Mohás szikla",
+        "Mossy rock"
+      ]
+    },
+    {
+      "id": "wild-herb",
+      "name": [
+        "Vadon termő gyógyfű",
+        "Wild herb"
+      ],
+      "source": [
+        "Fák töve",
+        "Tree bases"
+      ]
+    },
+    {
+      "id": "herb",
+      "name": [
+        "Kerti gyógyfű",
+        "Garden herb"
+      ],
+      "source": [
+        "Tóparti kert",
+        "Lakeside garden"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "action": "gather",
+      "kind": "tree",
+      "profession": "woodcutting",
+      "xp": 10,
+      "yields": {
+        "wood": 2
+      }
+    },
+    {
+      "action": "gather",
+      "kind": "rock",
+      "profession": "mining",
+      "xp": 10,
+      "yields": {
+        "stone": 2
+      }
+    },
+    {
+      "action": "gather",
+      "kind": "tree",
+      "target": "oak",
+      "profession": "woodcutting",
+      "xp": 10,
+      "yields": {
+        "wood": 2,
+        "bark": 1
+      }
+    },
+    {
+      "action": "gather",
+      "kind": "tree",
+      "target": "pine",
+      "profession": "woodcutting",
+      "xp": 10,
+      "yields": {
+        "wood": 2,
+        "resin": 1
+      }
+    },
+    {
+      "action": "gather",
+      "kind": "rock",
+      "target": "slate",
+      "profession": "mining",
+      "xp": 10,
+      "yields": {
+        "stone": 2,
+        "flint": 1
+      }
+    },
+    {
+      "action": "forage",
+      "kind": "pond",
+      "target": "pool",
+      "profession": "herbalism",
+      "xp": 10,
+      "yields": {
+        "reed": 2
+      }
+    },
+    {
+      "action": "forage",
+      "kind": "rock",
+      "target": "moss",
+      "profession": "herbalism",
+      "xp": 10,
+      "yields": {
+        "moss-fiber": 2
+      }
+    },
+    {
+      "action": "forage",
+      "kind": "tree",
+      "target": "west",
+      "profession": "herbalism",
+      "xp": 10,
+      "yields": {
+        "wild-herb": 2
+      }
+    },
+    {
+      "action": "forage",
+      "kind": "tree",
+      "target": "elm",
+      "profession": "herbalism",
+      "xp": 10,
+      "yields": {
+        "wild-herb": 2
+      }
+    }
+  ]
+}
