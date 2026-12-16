@@ -1,7 +1,9 @@
 import { CANVAS, Game, Scale } from 'phaser'
 import type { Action } from '../../../packages/simulation/adventure.ts'
 import { effects } from '../../../packages/simulation/index.ts'
-import { gatheringSource, gatheringMarker } from '../../../packages/simulation/professions.ts'
+import { gatheringSource, gatheringRemaining } from '../../../packages/simulation/professions.ts'
+import { EconomyPanel } from './economy-panel.ts'
+import { farmer, stations } from '../../../packages/simulation/economy.ts'
 import { ProfessionPanel, materialName } from './profession-panel.ts'
 import { QuestTracker } from './quest-tracker.ts'
 import { villagerNames } from './village-art.ts'
@@ -27,11 +29,12 @@ async function init() {
     </div>
     <div id="dock">
       <div id="target-bar"><div id="target-readout"><b id="name"></b><span id="value"></span></div><div id="feedback" aria-live="polite">${t('Az erdő ébred…', 'The forest stirs…')}</div></div>
-      <div id="roots-panel"><div id="region-nav"><span>${session.region === 'village' ? t('Mohafalva · település', 'Moss village · settlement') : t('Erdei tisztás · vadon', 'Forest glade · wilderness')}</span><button id="region-exit">${session.region === 'village' ? t('Erdő →', 'Forest →') : t('Falu →', 'Village →')}</button></div><div id="material-header"><div id="roots-bag"></div><button id="profession-open">${t('Szakmák', 'Skills')}</button></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
+      <div id="roots-panel"><div id="region-nav"><span>${session.region === 'village' ? t('Mohafalva · település', 'Moss village · settlement') : t('Erdei tisztás · vadon', 'Forest glade · wilderness')}</span><button id="region-exit">${session.region === 'village' ? t('Erdő →', 'Forest →') : t('Falu →', 'Village →')}</button></div><div id="material-header"><div id="roots-bag"></div><button id="inventory-open">${t('Zsák', 'Bag')}</button><button id="profession-open">${t('Szakmák', 'Skills')}</button></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
       <div id="slots">${effects.map((name, i) => `<button data-cast="${name}" id="cast-${name}"><span>${icon(name)}</span>${label(name)}<kbd>${i + 1}</kbd></button>`).join('')}</div>
     </div>
     <dialog id="quest-journal"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2>${t('Küldetésnapló', 'Quest journal')}</h2><p>${t('Válassz követendő küldetést. A felső sáv a következő célhoz vezet.', 'Choose a quest to track. The top banner guides you to the next objective.')}</p><div id="quest-list"></div></dialog>
     <dialog id="profession-dialog"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2>${t('Szakmák', 'Professions')}</h2><div id="profession-list"></div><h2>${t('Nyersanyagok', 'Materials')}</h2><div id="material-list"></div></dialog>
+    <dialog id="economy-dialog"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2 id="economy-title"></h2><p id="economy-result" aria-live="polite"></p><div id="economy-list"></div></dialog>
     <dialog id="guide"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form>
       <div class="over">Eldermoss · Genesis</div><h2>${help}</h2>
       <p>${t('Bökj a talajra a sétához. Ha megérintesz egy szereplőt vagy tárgyat, a vándor odamegy hozzá. Az alsó gombokkal egyenként 20 erősségű hatást válthatsz ki.', 'Tap the ground to walk. Tap a character or object to approach it. Use the bottom buttons to apply an effect of strength 20.')}</p>
@@ -49,6 +52,7 @@ async function init() {
   el('region-exit').onclick = () => scene.choose(session.gate)
   const tracker = new QuestTracker(session, (id) => scene.choose(id), () => scene.stopInput())
   for (const name of effects) el(`cast-${name}`).onclick = () => scene.cast(name)
+  const economy = new EconomyPanel(session, () => scene.stopInput(), () => { updateRoots(); tracker.refresh(); void slot.save() })
   const hint = el('feedback')
   const actions: [Action, string, string][] = [
     ['gather', 'Gyűjtés', 'Gather'], ['forage', 'Növénygyűjtés', 'Forage'], ['craft', 'Lámpás készítése', 'Craft lantern'],
@@ -65,7 +69,7 @@ async function init() {
     harvested: ['Gyógyfű a zsákban.', 'Herb harvested.'],
     'plant-first': ['Előbb telepíts kertet.', 'Plant a garden first.'],
     'heal-first': ['Eira előbb gyógyuljon meg.', 'Heal Eira first.'],
-    oath: ['Eira: Az erdő emlékezik. Készíts lámpást, és keresd az élőholt őrt!', 'Eira: The forest remembers. Craft a lantern and seek the undead guardian!'],
+    oath: ['Eira: Az erdő emlékezik. Bram készíthet lámpást, utána keresd az élőholt őrt!', 'Eira: The forest remembers. Bram can craft a lantern; then seek the undead guardian!'],
     'seal-hint': ['Kell Eira útmutatása, a lámpás és az őr teljes életereje. Vajon hogyan gyógyul?', 'You need Eira’s guidance, a lantern and the guardian at full health. How does it heal?'],
     sealed: ['A gyökérpecsét felnyílt! Az ereklye a tiéd. Valaki a túloldalról a nevedet suttogja…', 'The root seal opens! The relic is yours. Someone beyond whispers your name…'],
     already: ['Ezt már teljesítetted.', 'Already completed.'],
@@ -77,8 +81,8 @@ async function init() {
     const bag = session.world.get('player')?.components.inventory ?? {}
     el('roots-bag').textContent = t('Fa', 'Wood') + ': ' + (bag.wood ?? 0) + ' · ' + t('Kő', 'Stone') + ': ' + (bag.stone ?? 0) + ' · ' + t('Lámpás', 'Lantern') + ': ' + (bag.lantern ?? 0) + ' · ' + t('Gyógyfű', 'Herb') + ': ' + (bag.herb ?? 0)
     const target = session.world.get(scene.selected)
-    const allowed: Action[] = target?.id === 'hearth' ? ['craft'] : target?.id === 'pool' ? ['plant', 'harvest'] : target?.id === 'eira' ? ['speak'] : target?.id === 'echo' ? ['seal'] : []
-    if (target) {
+    const allowed: Action[] = target?.id === 'hearth' && !session.world.get('smith') ? ['craft'] : target?.id === 'pool' && !session.world.get('smith') ? ['plant', 'harvest'] : target?.id === 'eira' ? ['speak'] : target?.id === 'echo' ? ['seal'] : []
+    if (target && session.region === 'forest') {
       for (const action of ['gather', 'forage'] as const) {
         if (gatheringSource(target, action)) allowed.unshift(action)
       }
@@ -111,10 +115,10 @@ async function init() {
       button.disabled = !session.inReach(target.id)
       button.onclick = () => {
         const lines: Record<string, [string,string]> = {
-          smith: ['Bram: A jó szerszám türelmet kér. A műhely még készül.', 'Bram: A good tool takes patience. The forge is still being prepared.'],
+          smith: ['Bram: Hozz fát és követ, elkészítem a szerszámaidat.', 'Bram: Bring wood and stone and I can make your tools.'],
           cook: ['Mira: Friss fűszerek illatát hozza a szél az erdőből.', 'Mira: The wind carries the scent of fresh herbs from the forest.'],
-          merchant: ['Orin: A portékáim még úton vannak.', 'Orin: My wares are still on the road.'],
-          'villager-anna': ['Anna: Üdv Mohafalván, vándor!', 'Anna: Welcome to Moss village, wanderer!'],
+          merchant: ['Orin: Növényi rostból zsinórt, gyantából kötőanyagot készítünk.', 'Orin: We can turn plant fibres into cord and resin into binder.'],
+          'villager-anna': ['Anna: Négy ágyás vár. Hozz vad gyógyfüvet vagy nádat!', 'Anna: Four plots await. Bring wild herbs or reeds!'],
           'villager-borin': ['Borin: A tisztás felé vezető út a falu szélén van.', 'Borin: The path to the glade is at the edge of town.'],
           'villager-lina': ['Lina: A virágok ma különösen szépek.', 'Lina: The flowers are especially lovely today.'],
         }
@@ -122,6 +126,14 @@ async function init() {
         if (line) el('roots-story').textContent = t(line[0],line[1])
       }
       el('roots-actions').append(button)
+      if (stations[target.id]) {
+        const service = document.createElement('button')
+        service.id = 'station-open'
+        service.textContent = target.id === farmer ? t('Kert – 4 ágyás', 'Garden – 4 plots') : t('Crafting', 'Crafting')
+        service.disabled = !session.inReach(target.id)
+        service.onclick = () => economy.open(target.id)
+        el('roots-actions').append(service)
+      }
     }
     for (const [action, hu, en] of actions) {
       if (!allowed.includes(action)) continue
@@ -129,11 +141,17 @@ async function init() {
       btn.textContent = action === 'craft' ? t('Lámpás (4 fa + 2 kő)', 'Lantern (4 wood + 2 stone)') : t(hu, en)
       const source = target && (action === 'gather' || action === 'forage') ? gatheringSource(target, action) : undefined
       if (source && target && (action === 'gather' || action === 'forage')) {
-        const exhausted = Boolean(bag[gatheringMarker(target.id, action)])
-        btn.textContent = t(hu, en) + ': ' + Object.entries(source.yields).filter(([, n]) => n !== undefined).map(([id, n]) => n + ' ' + materialName(id)).join(', ') + (exhausted ? t(' · üres', ' · depleted') : '')
+        btn.textContent = t(hu, en) + ': ' + Object.entries(source.yields).filter(([, n]) => n !== undefined).map(([id, n]) => n + ' ' + materialName(id)).join(', ')
       }
       btn.dataset.action = action
-      btn.disabled = !session.inReach(scene.selected) || Boolean(target && (action === 'gather' || action === 'forage') && bag[gatheringMarker(target.id, action)])
+      btn.disabled = !session.inReach(scene.selected)
+      if (source && target && (action === 'gather' || action === 'forage')) {
+        btn.dataset.gatherLabel = btn.textContent ?? ''
+        btn.dataset.node = target.id
+        const remaining = gatheringRemaining(session.world, target.id, action)
+        btn.disabled ||= remaining > 0
+        if (remaining > 0) btn.textContent += ` · ${remaining}s`
+      }
       btn.onclick = () => {
         const result = session.interact(scene.selected, action)
         const message = result === 'materials' && action === 'craft' ? [t('A lámpáshoz 4 fa és 2 kő kell. A küldetéssáv megkeresi a következő lelőhelyet.', 'The lantern needs 4 wood and 2 stone. The quest banner locates the next resource.'), ''] : messages[result] ?? messages.invalid
@@ -148,6 +166,17 @@ async function init() {
     if (!el('roots-story').textContent && session.region === 'village') el('roots-story').textContent = t('Üdv Mohafalván! Fedezd fel a falut, vagy indulj az erdőbe.', 'Welcome to Moss village! Explore town or head to the forest.')
     if (!el('roots-story').textContent) el('roots-story').textContent = bag.relic ? t('A gyökérpecsét nyitva.', 'The root seal is open.') : t('Koppints a küldetéssávra a következő célhoz.', 'Tap the quest banner to find the next objective.')
   }
+  window.setInterval(() => {
+    economy.tick()
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-gather-label]')) {
+      const action = btn.dataset.action
+      const id = btn.dataset.node
+      if (!id || (action !== 'gather' && action !== 'forage')) continue
+      const remaining = gatheringRemaining(session.world, id, action)
+      btn.textContent = (btn.dataset.gatherLabel ?? '') + (remaining > 0 ? ` · ${t('Kimerült', 'Depleted')} ${remaining}s` : '')
+      btn.disabled = remaining > 0 || !session.inReach(id)
+    }
+  }, 500)
   scene.notify = (feedback) => {
     updateRoots()
     const hero = session.world.get('player')
