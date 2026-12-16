@@ -1,0 +1,109 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --ink: #ffefcd;
+  --gold: #ffda8b;
+  --sage: #b3cdba;
+  --line: #bba66659;
+  --dark: #102724;
+  --title: Alegreya, Georgia, serif;
+  font:
+    700 15px/1.35 'Nunito Sans',
+    sans-serif;
+  color: var(--ink);
+  background: #0b211e;
+}
+body,
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol {
+  margin: 0;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+button,
+.button,
+input,
+select {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  min-height: 44px;
+  background: #102e2a;
+  padding: 8px 13px;
+}
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: linear-gradient(#244941, #152f2c);
+  box-shadow:
+    inset 0 1px #fff1,
+    0 3px 6px #0001;
+  cursor: pointer;
+  text-decoration: none;
+}
+button:active,
+.button:active {
+  transform: translateY(1px);
+}
+button:hover,
+.button:hover {
+  border-color: var(--gold);
+}
+:focus-visible {
+  outline: 2px solid #ffd990;
+  outline-offset: 3px;
+}
+svg {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.brand {
+  font-family: Cinzel, Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+h1,
+h2 {
+  font-family: var(--title);
+  line-height: 1.04;
+}
+.over,
+h3 {
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 11px;
+}
+#save-status {
+  color: var(--sage);
+  font-size: 12px;
+}
+#save-status[data-state='corrupt'],
+#save-status[data-state='temporary'],
+#save-status[data-state='conflict'] {
+  color: #ffb584;
+}
+[hidden] {
+  display: none;
+}
