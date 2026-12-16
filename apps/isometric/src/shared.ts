@@ -69,6 +69,9 @@ export function eventText(e: DomainEvent) {
   return [label(e.type), e.key && label(e.key), change].filter(Boolean).join(' · ')
 }
 export function common(slot: SaveSlot) {
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) location.reload()
+  })
   const status = el('save-status')
   slot.onChange = () => {
     status.textContent = label(slot.state)

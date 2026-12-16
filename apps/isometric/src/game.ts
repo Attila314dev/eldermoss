@@ -108,9 +108,6 @@ async function init() {
   })
   window.addEventListener('keyup', (e) => scene.key(e.key.toLowerCase(), false))
   window.addEventListener('blur', () => scene.stopInput())
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) location.reload()
-  })
   new Game({
     type: CANVAS,
     parent: 'field',

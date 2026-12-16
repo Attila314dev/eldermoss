@@ -42,6 +42,11 @@ describe('Neutral simulation', () => {
   it('refuses another map, overlaps, water, broken templates and a missing hero', () => {
     const s = Session.start()
     const snapshot = s.world.snapshot()
+    expect(() => Session.restore(JSON.stringify({ ...snapshot, serial: 0xffffffff }))).toThrow()
+    const exhausted = Number.MAX_SAFE_INTEGER
+    expect(() =>
+      Session.restore(JSON.stringify({ ...snapshot, sequence: exhausted, events: [] })),
+    ).toThrow()
     const hero = snapshot.entities[0].components
     for (const position of [
       { x: 6, y: 8 },

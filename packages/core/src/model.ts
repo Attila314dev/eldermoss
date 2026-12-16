@@ -22,7 +22,10 @@ export const components = z.strictObject({
   material: key.optional(),
   life: key.optional(),
   elements: z.record(key, magnitude).optional(),
-  inventory: z.record(key, magnitude).optional(),
+  inventory: z
+    .record(key, magnitude)
+    .refine((items) => Object.keys(items).length <= 256)
+    .optional(),
   interaction: z.strictObject({ solid: z.boolean(), range: z.int().min(0).max(8) }).optional(),
   statuses: uniqueKeys.optional(),
   heat: magnitude.optional(),

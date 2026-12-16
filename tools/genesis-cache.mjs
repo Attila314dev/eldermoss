@@ -1,25 +1,7 @@
-import { readFileSync, writeFileSync, copyFileSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 const root = 'dist-genesis'
-for (const size of [192, 512]) copyFileSync(`public/icon-${size}.png`, join(root, `icon-${size}.png`))
-const deps = [
-  'phaser',
-  'eventemitter3',
-  'zod',
-  '@fontsource/alegreya',
-  '@fontsource/nunito-sans',
-  '@fontsource/cinzel',
-]
-writeFileSync(
-  join(root, 'NOTICE.txt'),
-  deps
-    .map(
-      (dep) =>
-        `${dep}\n${readFileSync(`node_modules/${dep}/LICENSE${dep === 'phaser' ? '.md' : ''}`, 'utf8')}`,
-    )
-    .join('\n\n'),
-)
 const files = readdirSync(root, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name !== 'sw.js')
   .map((entry) => join(entry.parentPath, entry.name).slice(root.length).replaceAll('\\', '/'))

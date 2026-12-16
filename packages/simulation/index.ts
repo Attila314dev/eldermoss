@@ -84,7 +84,12 @@ export class Session {
     return new Session(world)
   }
   static restore(raw: string) {
-    return new Session(World.from(decode(raw)))
+    const decoded = decode(raw)
+    // Keep headroom for future events and spawns, including after a hand-edited import.
+    if (decoded.sequence > Number.MAX_SAFE_INTEGER - 1_000_000 || decoded.serial > 0xffffffff - 512)
+      throw Error('Exhausted counters')
+    if (JSON.stringify(decoded.entities).length > 600000) throw Error('Entity data too large')
+    return new Session(World.from(decoded))
   }
   serialize() {
     return encode(this.world.snapshot())

@@ -1,4 +1,5 @@
 body {
+  min-height: 100dvh;
   overflow: hidden;
   user-select: none;
   overscroll-behavior: none;
