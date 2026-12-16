@@ -352,7 +352,7 @@ dialog h2 {
 
 #quest-header { display: flex; gap: 7px; align-items: stretch; }
 #quest-header #objective { flex: 1; min-width: 0; width: auto; }
-#quest-log { width: 44px; flex: 0 0 44px; background: #102e29ed; border: 1px solid #ceb480b8; color: var(--gold); font-size: 24px; border-radius: 12px; }
+#quest-log { width: 54px; flex: 0 0 54px; background: #102e29ed; border: 1px solid #ceb480b8; color: var(--gold); font-size: 13px; border-radius: 12px; }
 #quest-journal { box-sizing: border-box; max-height: 85dvh; width: min(428px, 92vw); overflow: auto; }
 #quest-list { display: grid; gap: 12px; }
 #quest-list section { background: #0b211d; border: 1px solid #b4b27687; padding: 12px; border-radius: 12px; }
