@@ -1,5 +1,6 @@
 """Production build, no renderer handles, debug hooks or direct core calls."""
 import json
+import re
 import os
 import threading
 import time
@@ -267,7 +268,13 @@ def quest_flow(browser):
 
     def go():
         loc("#objective").tap()
-        expect(loc("#feedback")).to_have_text("Válassz hatást!")
+        if loc("#travel-region").count():
+            expect(loc("#travel-region")).to_be_enabled()
+            with page.expect_navigation(wait_until="load"):
+                loc("#travel-region").tap()
+            ready(page)
+            loc("#objective").tap()
+        expect(loc("#feedback")).to_have_text(re.compile("Válassz hatást!|Beszélgess vele!"))
         page.wait_for_timeout(350)
 
     def act(action):
@@ -290,7 +297,12 @@ def quest_flow(browser):
             go()
             act("gather")
         go()
-        act("craft")
+        expect(loc("#name")).to_contain_text("Bram")
+        loc("#station-open").tap()
+        expect(loc('[data-recipe="stone-knife"]')).to_be_disabled()
+        loc('[data-recipe="lantern"]').tap()
+        expect(loc("#economy-result")).to_have_text("Elkészült!")
+        loc("#economy-dialog form button").tap()
         expect(loc("#progress")).to_have_text("5 / 7")
         go()
         loc("#cast-physical").tap()
@@ -310,24 +322,34 @@ def quest_flow(browser):
         expect(roots.locator("ul")).not_to_be_visible()
         expect(loc('details[data-quest-id="garden"] ul')).to_be_visible()
         loc('[data-quest="garden"]').click()
-        expect(loc("#quest-title")).to_have_text("Tóparti kert")
+        expect(loc("#quest-title")).to_have_text("Anna kertje")
         go()
-        act("gather")
+        act("forage")
         go()
-        act("plant")
-        go()
-        act("harvest")
+        expect(loc("#name")).to_contain_text("Anna")
+        loc("#station-open").tap()
+        expect(loc(".farm-grid section")).to_have_count(4)
+        loc('[data-plot="0"] [data-crop="herb"]').tap()
+        expect(loc('[data-harvest="0"]')).to_be_disabled()
+        page.clock.set_fixed_time(page.evaluate("Date.now() + 46000"))
+        expect(loc('[data-harvest="0"]')).to_be_enabled()
+        loc('[data-harvest="0"]').tap()
+        expect(loc("#economy-result")).to_have_text("Leszüretelve!")
+        loc("#economy-dialog form button").tap()
+        loc("#inventory-open").tap()
+        expect(loc('[data-stack="herb"] strong')).to_have_text("×3")
+        loc("#economy-dialog form button").tap()
         expect(loc("#progress")).to_have_text("3 / 3")
         expect(loc("#save-status")).to_have_attribute("data-state", "saved")
         page.reload()
         ready(page)
-        expect(loc("#quest-title")).to_have_text("Tóparti kert")
+        expect(loc("#quest-title")).to_have_text("Anna kertje")
         expect(loc("#progress")).to_have_text("3 / 3")
         loc("#profession-open").tap()
-        expect(loc('[data-profession="woodcutting"]')).to_contain_text("30 / 50 XP")
+        expect(loc('[data-profession="woodcutting"]')).to_contain_text("20 / 50 XP")
         expect(loc('[data-profession="crafting"]')).to_contain_text("Szint 2")
         expect(loc('[data-profession="farming"]')).to_contain_text("Szint 2")
-        expect(loc('[data-material="herb"] span')).to_have_text("1")
+        expect(loc('[data-material="herb"] span')).to_have_text("3")
         loc("#profession-dialog form button").tap()
         loc("#quest-log").tap()
         expect(loc("#quest-list")).to_contain_text("A gyökerek titka · 7/7")
@@ -335,6 +357,7 @@ def quest_flow(browser):
         expect(loc('details[data-quest-id="garden"] ul')).not_to_be_visible()
         snap(page, "quest-journal")
         loc("#quest-journal form button").tap()
+        enter_forest(page)
         loc("#region-exit").tap()
         expect(loc("#travel-region")).to_be_enabled()
         with page.expect_navigation(wait_until="load"):
