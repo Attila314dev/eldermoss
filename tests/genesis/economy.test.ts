@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { Session } from '../../packages/simulation/index.ts'
+import { gather, gatheringRemaining } from '../../packages/simulation/professions.ts'
+import { craft, craftingTree, plantCrop, harvestCrop, plotState, stacks } from '../../packages/simulation/economy.ts'
+
+describe('Village economy', () => {
+  it('regenerates resources with persistent timestamps and stacks repeated harvests', () => {
+    const s = Session.start(314, 'village')
+    const oak = s.world.get('oak')
+    if (!oak) throw Error('missing oak')
+    expect(gather(s.world, oak, 'gather', 1000)).toBe('gathered')
+    expect(gatheringRemaining(s.world, 'oak', 'gather', 1020)).toBe(40)
+    expect(gather(s.world, oak, 'gather', 1059)).toBe('depleted')
+    const restored = Session.restore(s.serialize())
+    expect(gather(restored.world, oak, 'gather', 1060)).toBe('gathered')
+    expect(stacks(restored.world).find((i) => i.id === 'wood')?.count).toBe(4)
+    expect(stacks(restored.world).some((i) => i.id.startsWith('xp-'))).toBe(false)
+  })
+  it('validates station, ingredients, output counts and multilevel dependency tree', () => {
+    const s = Session.start(314, 'village')
+    s.world.set('player', 'inventory', { wood: 12, stone: 4, flint: 2, reed: 4, 'moss-fiber': 2, resin: 2, bark: 2 })
+    expect(s.craft('smith', 'lantern')).toBe('approach')
+    expect(craft(s.world, 'merchant', 'plank')).toBe('invalid')
+    expect(craft(s.world, 'smith', 'stone-knife')).toBe('materials')
+    expect(craft(s.world, 'smith', 'plank')).toBe('crafted')
+    expect(craft(s.world, 'smith', 'stone-blade')).toBe('crafted')
+    expect(craft(s.world, 'merchant', 'cord')).toBe('crafted')
+    expect(craft(s.world, 'merchant', 'resin-binder')).toBe('crafted')
+    expect(craft(s.world, 'smith', 'stone-knife')).toBe('crafted')
+    expect(craft(s.world, 'smith', 'lantern')).toBe('crafted')
+    expect(stacks(s.world).find((i) => i.id === 'stone-knife')?.count).toBe(1)
+    expect(craftingTree('stone-knife').children.find((c) => c.id === 'cord')?.children.map((c) => c.id)).toEqual(['reed', 'moss-fiber'])
+  })
+  it('maintains four separate plots with growth, reload and repeat harvests', () => {
+    const s = Session.start(314, 'village')
+    s.world.set('player', 'inventory', { 'wild-herb': 3, reed: 2 })
+    expect(s.plant(0, 'herb')).toBe('approach')
+    expect(plantCrop(s.world, 4, 'herb', 1000)).toBe('invalid')
+    for (let i = 0; i < 4; i++) expect(plantCrop(s.world, i, i === 3 ? 'reed' : 'herb', 1000)).toBe('planted')
+    expect(plantCrop(s.world, 0, 'herb', 1001)).toBe('invalid')
+    expect(harvestCrop(s.world, 0, 1044)).toBe('growing')
+    const restored = Session.restore(s.serialize())
+    expect(plotState(restored.world, 0, 1044).remaining).toBe(1)
+    expect(harvestCrop(restored.world, 3, 1030)).toBe('harvested')
+    expect(harvestCrop(restored.world, 0, 1045)).toBe('harvested')
+    expect(harvestCrop(restored.world, 0, 1046)).toBe('plant-first')
+    expect(harvestCrop(restored.world, 1, 1045)).toBe('harvested')
+    expect(stacks(restored.world).find((i) => i.id === 'herb')?.count).toBe(6)
+    expect(plantCrop(restored.world, 3, 'reed', 1046)).toBe('planted')
+  })
+})
