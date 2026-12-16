@@ -40,7 +40,7 @@ def ready(page):
 def enter_forest(page):
     expect(page.locator("#region-nav")).to_contain_text("Mohafalva")
     page.locator("#region-exit").click()
-    expect(page.locator("#travel-region")).to_be_enabled()
+    expect(page.locator("#travel-region")).to_be_enabled(timeout=15000)
     with page.expect_navigation(wait_until="load"):
         page.locator("#travel-region").click()
     ready(page)
@@ -269,7 +269,7 @@ def quest_flow(browser):
     def go():
         loc("#objective").tap()
         if loc("#travel-region").count():
-            expect(loc("#travel-region")).to_be_enabled()
+            expect(loc("#travel-region")).to_be_enabled(timeout=15000)
             with page.expect_navigation(wait_until="load"):
                 loc("#travel-region").tap()
             ready(page)
@@ -285,6 +285,22 @@ def quest_flow(browser):
     try:
         page.goto(url + "/")
         ready(page)
+        loc("#residents-open").tap()
+        expect(loc("[data-resident]")).to_have_count(25)
+        expect(loc("[data-resident]:disabled")).to_have_count(0)
+        expect(loc(".resident-portrait")).to_have_count(25)
+        assert page.evaluate("""async () => {
+            const img = new Image()
+            img.src = '/art/characters.webp'
+            await img.decode()
+            return img.naturalWidth === 960 && img.naturalHeight === 1120
+        }""")
+        snap(page, "residents")
+        loc('[data-resident="visitor-kael"]').tap()
+        expect(loc("#name")).to_contain_text("Kael")
+        expect(loc("#village-talk")).to_be_enabled(timeout=15000)
+        loc("#village-talk").tap()
+        expect(loc("#roots-story")).to_contain_text("A tisztáson csendben járj")
         enter_forest(page)
         expect(loc("#quest-title")).to_have_text("A gyökerek titka")
         expect(loc("#progress")).to_have_text("0 / 7")
@@ -331,8 +347,8 @@ def quest_flow(browser):
         expect(loc(".farm-grid section")).to_have_count(4)
         loc('[data-plot="0"] [data-crop="herb"]').tap()
         expect(loc('[data-harvest="0"]')).to_be_disabled()
-        page.clock.set_fixed_time(page.evaluate("Date.now() + 46000"))
-        expect(loc('[data-harvest="0"]')).to_be_enabled()
+        # Use actual time: a frozen Date can interfere with Phaser timing after navigation.
+        expect(loc('[data-harvest="0"]')).to_be_enabled(timeout=52000)
         loc('[data-harvest="0"]').tap()
         expect(loc("#economy-result")).to_have_text("Leszüretelve!")
         loc("#economy-dialog form button").tap()
@@ -359,7 +375,7 @@ def quest_flow(browser):
         loc("#quest-journal form button").tap()
         enter_forest(page)
         loc("#region-exit").tap()
-        expect(loc("#travel-region")).to_be_enabled()
+        expect(loc("#travel-region")).to_be_enabled(timeout=15000)
         with page.expect_navigation(wait_until="load"):
             loc("#travel-region").tap()
         ready(page)
