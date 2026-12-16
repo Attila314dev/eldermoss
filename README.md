@@ -1,5 +1,17 @@
 # Eldermoss · Echoes of the Hollow
 
+## Genesis · 001 fejlesztői előnézet
+
+[Nyisd meg a tisztást](https://eldermoss-genesis.onrender.com/) · [Developer Lab](https://eldermoss-genesis.onrender.com/lab/) · [Fejlesztői kézikönyv](docs/GENESIS.md) · [Sprintjelentés](docs/reports/SPRINT-001-GENESIS.md)
+
+A fejlesztői ág egy bejárható izometrikus próbapályát, grafikus motortól független játékmagot és külön tesztfelületet tartalmaz. Érintsd meg a felső próbasávot, majd válaszd a Gyógyítás gombot. Eira életereje 60-ról 80-ra nő. A Lab ugyanazt a helyi világot nyitja meg. A mentés a böngészőhöz és a webcímhez tartozik.
+
+Node 24 alatt az `npm ci` után az `npm run dev:genesis` indítja a fejlesztői verziót. Az `npm run headless` önállóan futtatja a szimulációt. Az `npm run build:genesis` eredménye a dist-genesis mappa. Az `npm run smoke:genesis` friss profillal ellenőrzi a kész buildet. A tesztelési környezetet az [AGENTS.md](AGENTS.md) írja le.
+
+## Korábbi [játszható alfa](https://eldermoss.onrender.com/)
+
+Az alábbi leírás és a sima `npm run build` a korábbi alfához tartozik. Az alfa és a Genesis külön mentési sémát használ.
+
 Egy levélfülű társ, egy fordítva járó malomkerék és hat lezárt kapu. Álló képernyős, magyarul és angolul játszható böngészős kalandjáték.
 
 **0.1.0-alpha.1** · Rövid, játszható változat. A 12 órás történet még fejlesztési cél. A jelenlegi hat fejezet közös pályaszerkezetre és rövid próbákra épül.

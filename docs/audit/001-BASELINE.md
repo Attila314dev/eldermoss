@@ -25,3 +25,9 @@ A GitHubon az audit kezdetén csak a `main` ág létezett. Az Attila314dev/elder
 | A valódi telefonok képkockaideje és memóriaterhelése ismeretlen. | Mobilméretek és helyi mérés, majd készülékes ellenőrzés. A további perspektívákhoz csak az adatmodell hordozhatóságát vizsgáljuk. |
 
 A választott motor [Phaser 4.3.0](https://phaser.io/download/release/v4.3.0). Az npm nyilvántartásban elérhető stabil csomag, a projekttel való kompatibilitást külön fordítás és böngészős próba dönti el. A mag önálló, DOM nélküli TypeScript-csomag. A pályaadatok egyszerű JSON-rácsot használnak. A naprakész bizonyítékokat a [sprintjelentés](../reports/SPRINT-001-GENESIS.md) tartalmazza.
+
+## Kiegészítés a távoli futások vizsgálata után
+
+A GitHub Actions felületén azonosított és a feladatnaplóból ellenőrzött [eredeti main futás](https://github.com/Attila314dev/eldermoss/actions/runs/49669804428) és a [11. futás](https://github.com/Attila314dev/eldermoss/actions/runs/49754998684) ugyanott bukott el. Az ubuntu-latest az Ubuntu 26.04 képet adta, amelyen a rögzített Playwright 1.56.0 nem tudta telepíteni a Chromiumot. A push eseményt megadva a csatlakozó a futásokat is visszaadta. A Genesis ágon Ubuntu 24.04, Node 24, a v7-es hivatalos GitHub-műveletek és a Chromium headless shell használatával a [12. futás](https://github.com/Attila314dev/eldermoss/actions/runs/49755478060) minden lépése sikerült. A main workflow-ját ez a sprint nem írta át.
+
+A Vitest 4.1.12-re frissítés és a teljes újratelepítés után az npm audit 0 ismert sérülékenységet jelzett. A követett fájlok célzott titokmintakeresése az implementáció után sem adott találatot. A Genesis-alpha határon a két külön fordítás és mindkét böngészőteszt sikerült.

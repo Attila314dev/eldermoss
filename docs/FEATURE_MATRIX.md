@@ -1,3 +1,14 @@
+# Genesis 001
+
+| Terület | Ellenőrzött működés | Határ |
+| --- | --- | --- |
+| Mag | Entitás, komponensek, seed, eseménysor, önálló Node-futtatás | Kis világokhoz készült, nincs nagyméretű terheléspróba |
+| Hatások | Hat szabály, határértékek, ismeretlen eset változtatás nélkül | A további kombinációk és a balansz tervezés alatt |
+| Tér | Tiled pontobjektumok, vetítés, útkeresés, akadályok, kamera, érintés és billentyűzet | Egy véges, izometrikus pálya és egy tó |
+| Lab | Állapot, nyers komponensek, napló, hatások, öt teszttípus létrehozása, seedelt új világ | A pályával egy profilt használ |
+| Mentés | 1-es séma, IndexedDB, JSON-csere, konfliktusjelzés, sérült adatok védelme | Egy böngésző helyi adatai, nincs szerveres szinkron |
+| Kliens | Magyar és angol kezelőfelület, offline újratöltés, külön Render-cím | A telefonos nézet emulált Chromium, fizikai készüléken még mérendő |
+
 # Funkciók az első alfában
 
 | Terület | Ellenőrzött működés | Hátralévő munka |
