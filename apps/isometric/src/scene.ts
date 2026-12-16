@@ -62,6 +62,7 @@ export class Field extends Scene {
   }
   preload() {
     this.load.image('grass', glade)
+    this.load.image('characters', '/art/characters.webp')
     this.load.spritesheet('forest', forest, { frameWidth: 256, frameHeight: 256 })
     this.load.spritesheet('grove', '/art/grove.webp', { frameWidth: 418, frameHeight: 418 })
   }
@@ -234,7 +235,8 @@ export class Field extends Scene {
   private drawEntity(e: Entity) {
     const pos = e.components.position
     if (!pos) return
-    const custom = e.kind === 'house' || e.kind === 'villager' || e.kind === 'gate'
+    const rosterCharacter = Boolean(villagerNames[e.id])
+    const custom = e.kind === 'house' || rosterCharacter || e.kind === 'gate'
     const [key, frame, size] = custom ? [e.kind === 'gate' ? 'gate-sprite' : e.id, 0, e.kind === 'house' ? 184 : e.kind === 'gate' ? 95 : 76] as const : art[e.kind]
     const p = project(pos)
     const shade = this.add
@@ -242,7 +244,7 @@ export class Field extends Scene {
       .setDepth(p.y - 1)
     const body = custom ? this.add.image(p.x, p.y + 5, key).setOrigin(.5,.92).setDisplaySize(size,size).setDepth(p.y) : this.plant(pos.x, pos.y, frame, size, key)
     if (e.kind === 'tree' || e.kind === 'rock' || e.kind === 'house') this.cover.push(body)
-    if (e.kind === 'villager') {
+    if (rosterCharacter) {
       const n = noise(this.session.world.seed,pos.x,pos.y,18)
       this.tweens.add({targets:body,x:body.x+8+n*7,y:body.y-2,angle:2,duration:1100+n*900,yoyo:true,repeat:-1,delay:n*1200})
       const name = villagerNames[e.id]
