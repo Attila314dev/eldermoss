@@ -26,7 +26,7 @@ function canvas(scene: Scene, key: string, w: number, h: number, paint: (g: Canv
 }
 function poly(g: CanvasRenderingContext2D, color: string, pts: number[][], stroke?: string) {
   g.beginPath()
-  pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y))
+  pts.forEach(([x, y], i) => { if (i) g.lineTo(x, y); else g.moveTo(x, y) })
   g.closePath()
   g.fillStyle = color; g.fill()
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke() }
