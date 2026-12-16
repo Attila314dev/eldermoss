@@ -71,7 +71,20 @@ export class Field extends Scene {
   }
   create() {
     villageTextures(this)
-    if (this.session.region === 'village') villageGround(this, this.session.world.seed)
+    if (this.session.region === 'village') {
+      villageGround(this, this.session.world.seed)
+      // Original forest canopy frames soften the village boundary; never obstruct the gate.
+      for (let i = 0; i <= 16; i += 2) {
+        this.plant(19.2, i, 4, 125 + (i % 3) * 12, 'forest')
+        this.plant(20 + i, -0.9, 4, 135, 'forest')
+        if (i !== 8) this.plant(36.8, i, 14, 62, 'forest')
+        this.plant(20 + i, 16.9, 14, 65, 'forest')
+      }
+      // Painted wood piles, herbs and small lantern posts next to the fixed buildings.
+      for (const [x, y, frame, size] of [[24.8, 4.7, 8, 58], [30.1, 5.2, 10, 52], [23.9, 12.5, 11, 48], [27.1, 7.1, 15, 65], [29.8, 9.7, 14, 45], [31.5, 12.2, 14, 52]]) {
+        this.plant(x, y, frame, size, 'forest')
+      }
+    }
     else {
     terrain(this, this.session.world.seed)
     for (let i = -1; i <= Math.max(map.width, map.height); i++) {
