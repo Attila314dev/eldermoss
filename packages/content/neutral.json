@@ -1,0 +1,55 @@
+{
+  "map": "neutral",
+  "orientation": "isometric",
+  "width": 17,
+  "height": 17,
+  "tilewidth": 96,
+  "tileheight": 48,
+  "elements": ["water", "fire", "air", "light", "shadow"],
+  "templates": {
+    "hero": {
+      "life": "human",
+      "health": { "value": 100, "max": 100 },
+      "inventory": {},
+      "statuses": [],
+      "elements": {}
+    },
+    "human": { "life": "human", "health": { "value": 60, "max": 100 }, "statuses": [] },
+    "undead": { "life": "undead", "health": { "value": 60, "max": 100 }, "statuses": [] },
+    "tree": { "material": "wood", "statuses": [] },
+    "campfire": { "heat": 80, "elements": { "fire": 1 } },
+    "rock": { "material": "stone" },
+    "pond": { "material": "water", "elements": { "water": 1 } }
+  },
+  "instances": [
+    { "id": "player", "kind": "hero", "x": 8, "y": 8 },
+    { "id": "eira", "kind": "human", "x": 6, "y": 8 },
+    { "id": "echo", "kind": "undead", "x": 8, "y": 6 },
+    { "id": "hearth", "kind": "campfire", "x": 6, "y": 6 },
+    { "id": "oak", "kind": "tree", "x": 4, "y": 7 },
+    { "id": "boulder", "kind": "rock", "x": 12, "y": 9 },
+    { "id": "pool", "kind": "pond", "x": 9, "y": 12 },
+    { "id": "twin", "kind": "tree", "x": 7, "y": 3 },
+    { "id": "east", "kind": "tree", "x": 13, "y": 7 },
+    { "id": "west", "kind": "tree", "x": 5, "y": 11 },
+    { "id": "elm", "kind": "tree", "x": 13, "y": 14 },
+    { "id": "pine", "kind": "tree", "x": 3, "y": 4 },
+    { "id": "hill", "kind": "rock", "x": 4, "y": 3 },
+    { "id": "moss", "kind": "rock", "x": 5, "y": 9 },
+    { "id": "slate", "kind": "rock", "x": 10, "y": 5 },
+    { "id": "foot", "kind": "rock", "x": 14, "y": 11 },
+    { "id": "ash", "kind": "tree", "x": 3, "y": 13 },
+    { "id": "bough", "kind": "tree", "x": 11, "y": 3 },
+    { "id": "cove", "kind": "rock", "x": 10, "y": 14 }
+  ],
+  "waterTiles": [
+    [8, 12],
+    [9, 11],
+    [9, 12],
+    [9, 13],
+    [10, 12],
+    [10, 11],
+    [8, 13]
+  ],
+  "spawnable": ["human", "undead", "tree", "rock", "campfire"]
+}
