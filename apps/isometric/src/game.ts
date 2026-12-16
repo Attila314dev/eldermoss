@@ -1,6 +1,8 @@
 import { CANVAS, Game, Scale } from 'phaser'
 import type { Action } from '../../../packages/simulation/adventure.ts'
 import { effects } from '../../../packages/simulation/index.ts'
+import { gatheringSource, gatheringMarker } from '../../../packages/simulation/professions.ts'
+import { ProfessionPanel, materialName } from './profession-panel.ts'
 import { QuestTracker } from './quest-tracker.ts'
 import { Field } from './scene.ts'
 import { SaveSlot } from './storage.ts'
@@ -24,10 +26,11 @@ async function init() {
     </div>
     <div id="dock">
       <div id="target-bar"><div id="target-readout"><b id="name"></b><span id="value"></span></div><div id="feedback" aria-live="polite">${t('Az erdő ébred…', 'The forest stirs…')}</div></div>
-      <div id="roots-panel"><div id="roots-bag"></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
+      <div id="roots-panel"><div id="material-header"><div id="roots-bag"></div><button id="profession-open">${t('Szakmák', 'Skills')}</button></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
       <div id="slots">${effects.map((name, i) => `<button data-cast="${name}" id="cast-${name}"><span>${icon(name)}</span>${label(name)}<kbd>${i + 1}</kbd></button>`).join('')}</div>
     </div>
     <dialog id="quest-journal"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2>${t('Küldetésnapló', 'Quest journal')}</h2><p>${t('Válassz követendő küldetést. A felső sáv a következő célhoz vezet.', 'Choose a quest to track. The top banner guides you to the next objective.')}</p><div id="quest-list"></div></dialog>
+    <dialog id="profession-dialog"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2>${t('Szakmák', 'Professions')}</h2><div id="profession-list"></div><h2>${t('Nyersanyagok', 'Materials')}</h2><div id="material-list"></div></dialog>
     <dialog id="guide"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form>
       <div class="over">Eldermoss · Genesis</div><h2>${help}</h2>
       <p>${t('Bökj a talajra a sétához. Ha megérintesz egy szereplőt vagy tárgyat, a vándor odamegy hozzá. Az alsó gombokkal egyenként 20 erősségű hatást válthatsz ki.', 'Tap the ground to walk. Tap a character or object to approach it. Use the bottom buttons to apply an effect of strength 20.')}</p>
@@ -41,16 +44,18 @@ async function init() {
     scene.stopInput()
     guide.showModal()
   }
+  const professionPanel = new ProfessionPanel(session.world, () => scene.stopInput())
   const tracker = new QuestTracker(session, (id) => scene.choose(id), () => scene.stopInput())
   for (const name of effects) el(`cast-${name}`).onclick = () => scene.cast(name)
   const hint = el('feedback')
   const actions: [Action, string, string][] = [
-    ['gather', 'Gyűjtés', 'Gather'], ['craft', 'Lámpás készítése', 'Craft lantern'],
+    ['gather', 'Gyűjtés', 'Gather'], ['forage', 'Növénygyűjtés', 'Forage'], ['craft', 'Lámpás készítése', 'Craft lantern'],
     ['plant', 'Kert telepítése', 'Plant garden'], ['harvest', 'Szüret', 'Harvest'],
     ['speak', 'Beszélgetés', 'Talk'], ['seal', 'Pecsét feloldása', 'Unlock seal'],
   ]
   const messages: Record<string, [string, string]> = {
     gathered: ['Nyersanyag a zsákban.', 'Resources gathered.'],
+    'bag-full': ['A zsák megtelt.', 'Inventory full.'],
     depleted: ['Innen már gyűjtöttél.', 'Already gathered here.'],
     materials: ['Nincs elég nyersanyag.', 'Not enough resources.'],
     crafted: ['A lámpás elkészült.', 'Lantern crafted.'],
@@ -69,19 +74,30 @@ async function init() {
     const bag = session.world.get('player')?.components.inventory ?? {}
     el('roots-bag').textContent = t('Fa', 'Wood') + ': ' + (bag.wood ?? 0) + ' · ' + t('Kő', 'Stone') + ': ' + (bag.stone ?? 0) + ' · ' + t('Lámpás', 'Lantern') + ': ' + (bag.lantern ?? 0) + ' · ' + t('Gyógyfű', 'Herb') + ': ' + (bag.herb ?? 0)
     const target = session.world.get(scene.selected)
-    const allowed = target?.kind === 'tree' || target?.kind === 'rock' ? ['gather'] : target?.id === 'hearth' ? ['craft'] : target?.id === 'pool' ? ['plant', 'harvest'] : target?.id === 'eira' ? ['speak'] : target?.id === 'echo' ? ['seal'] : []
+    const allowed: Action[] = target?.id === 'hearth' ? ['craft'] : target?.id === 'pool' ? ['plant', 'harvest'] : target?.id === 'eira' ? ['speak'] : target?.id === 'echo' ? ['seal'] : []
+    if (target) {
+      for (const action of ['gather', 'forage'] as const) {
+        if (gatheringSource(target, action)) allowed.unshift(action)
+      }
+    }
     el('roots-actions').replaceChildren()
     for (const [action, hu, en] of actions) {
       if (!allowed.includes(action)) continue
       const btn = document.createElement('button')
       btn.textContent = action === 'craft' ? t('Lámpás (4 fa + 2 kő)', 'Lantern (4 wood + 2 stone)') : t(hu, en)
+      const source = target && (action === 'gather' || action === 'forage') ? gatheringSource(target, action) : undefined
+      if (source && target && (action === 'gather' || action === 'forage')) {
+        const exhausted = Boolean(bag[gatheringMarker(target.id, action)])
+        btn.textContent = t(hu, en) + ': ' + Object.entries(source.yields).filter(([, n]) => n !== undefined).map(([id, n]) => n + ' ' + materialName(id)).join(', ') + (exhausted ? t(' · üres', ' · depleted') : '')
+      }
       btn.dataset.action = action
-      btn.disabled = !session.inReach(scene.selected)
+      btn.disabled = !session.inReach(scene.selected) || Boolean(target && (action === 'gather' || action === 'forage') && bag[gatheringMarker(target.id, action)])
       btn.onclick = () => {
         const result = session.interact(scene.selected, action)
         const message = result === 'materials' && action === 'craft' ? [t('A lámpáshoz 4 fa és 2 kő kell. A küldetéssáv megkeresi a következő lelőhelyet.', 'The lantern needs 4 wood and 2 stone. The quest banner locates the next resource.'), ''] : messages[result] ?? messages.invalid
-        el('roots-story').textContent = message[1] ? t(message[0], message[1]) : message[0]
+        el('roots-story').textContent = result === 'gathered' && source ? Object.entries(source.yields).filter(([, n]) => n !== undefined).map(([id, n]) => '+' + n + ' ' + materialName(id)).join(' · ') + ' · +' + source.xp + ' XP' : message[1] ? t(message[0], message[1]) : message[0]
         updateRoots()
+        professionPanel.render()
         tracker.refresh()
         void slot.save()
       }
@@ -119,7 +135,7 @@ async function init() {
                 : intro
   }
   window.addEventListener('keydown', (e) => {
-    if (guide.open || el<HTMLDialogElement>('quest-journal').open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return
     const key = e.key.toLowerCase()
     if (e.repeat) {
       if (key.startsWith('arrow') || key === ' ') e.preventDefault()
