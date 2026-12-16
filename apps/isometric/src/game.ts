@@ -1,4 +1,5 @@
 import { CANVAS, Game, Scale } from 'phaser'
+import type { Action } from '../../../packages/simulation/adventure.ts'
 import { effects } from '../../../packages/simulation/index.ts'
 import { Field } from './scene.ts'
 import { SaveSlot } from './storage.ts'
@@ -13,7 +14,7 @@ async function init() {
   el('hud').innerHTML = `
     <div id="top">
       <div class="topline">
-        <div class="identity"><div class="brand">Eldermoss</div><div class="over">Genesis &nbsp; · &nbsp; Neutral</div></div>
+        <div class="identity"><div class="brand">Eldermoss</div><div class="over">Roots of Life &nbsp; · &nbsp; Neutral</div></div>
         <div class="controls"><button id="help" aria-label="${help}">${icon('help')}</button>
         <button id="locale"></button><a class="button" id="switch" aria-label="Developer Lab" href="/lab/">${icon('lab')}Lab</a></div>
       </div>
@@ -22,6 +23,7 @@ async function init() {
     </div>
     <div id="dock">
       <div id="target-bar"><div id="target-readout"><b id="name"></b><span id="value"></span></div><div id="feedback" aria-live="polite">${t('Az erdő ébred…', 'The forest stirs…')}</div></div>
+      <div id="roots-panel"><div id="roots-bag"></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
       <div id="slots">${effects.map((name, i) => `<button data-cast="${name}" id="cast-${name}"><span>${icon(name)}</span>${label(name)}<kbd>${i + 1}</kbd></button>`).join('')}</div>
     </div>
     <dialog id="guide"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form>
@@ -62,7 +64,51 @@ async function init() {
   el('objective').onclick = track
   for (const name of effects) el(`cast-${name}`).onclick = () => scene.cast(name)
   const hint = el('feedback')
+  const actions: [Action, string, string][] = [
+    ['gather', 'Gyűjtés', 'Gather'], ['craft', 'Lámpás készítése', 'Craft lantern'],
+    ['plant', 'Kert telepítése', 'Plant garden'], ['harvest', 'Szüret', 'Harvest'],
+    ['speak', 'Beszélgetés', 'Talk'], ['seal', 'Pecsét feloldása', 'Unlock seal'],
+  ]
+  const messages: Record<string, [string, string]> = {
+    gathered: ['Nyersanyag a zsákban.', 'Resources gathered.'],
+    depleted: ['Innen már gyűjtöttél.', 'Already gathered here.'],
+    materials: ['Nincs elég nyersanyag.', 'Not enough resources.'],
+    crafted: ['A lámpás elkészült.', 'Lantern crafted.'],
+    planted: ['A tóparti kert elkészült.', 'Garden planted.'],
+    harvested: ['Gyógyfű a zsákban.', 'Herb harvested.'],
+    'plant-first': ['Előbb telepíts kertet.', 'Plant a garden first.'],
+    'heal-first': ['Eira előbb gyógyuljon meg.', 'Heal Eira first.'],
+    oath: ['Eira: Az erdő emlékezik. Készíts lámpást, és keresd az élőholt őrt!', 'Eira: The forest remembers. Craft a lantern and seek the undead guardian!'],
+    'seal-hint': ['Kell Eira útmutatása, a lámpás és az őr teljes életereje. Vajon hogyan gyógyul?', 'You need Eira’s guidance, a lantern and the guardian at full health. How does it heal?'],
+    sealed: ['A gyökérpecsét felnyílt! Az ereklye a tiéd. Valaki a túloldalról a nevedet suttogja…', 'The root seal opens! The relic is yours. Someone beyond whispers your name…'],
+    already: ['Ezt már teljesítetted.', 'Already completed.'],
+    approach: ['Menj közelebb!', 'Move closer!'],
+    invalid: ['Itt ez nem lehetséges.', 'Not possible here.'],
+  }
+  function updateRoots() {
+    const bag = session.world.get('player')?.components.inventory ?? {}
+    el('roots-bag').textContent = t('Fa', 'Wood') + ': ' + (bag.wood ?? 0) + ' · ' + t('Kő', 'Stone') + ': ' + (bag.stone ?? 0) + ' · ' + t('Lámpás', 'Lantern') + ': ' + (bag.lantern ?? 0) + ' · ' + t('Gyógyfű', 'Herb') + ': ' + (bag.herb ?? 0)
+    const target = session.world.get(scene.selected)
+    const allowed = target?.kind === 'tree' || target?.kind === 'rock' ? ['gather'] : target?.id === 'hearth' ? ['craft'] : target?.id === 'pool' ? ['plant', 'harvest'] : target?.id === 'eira' ? ['speak'] : target?.id === 'echo' ? ['seal'] : []
+    el('roots-actions').replaceChildren()
+    for (const [action, hu, en] of actions) {
+      if (!allowed.includes(action)) continue
+      const btn = document.createElement('button')
+      btn.textContent = t(hu, en)
+      btn.disabled = !session.inReach(scene.selected)
+      btn.onclick = () => {
+        const result = session.interact(scene.selected, action)
+        const message = messages[result] ?? messages.invalid
+        el('roots-story').textContent = t(message[0], message[1])
+        updateRoots()
+        void slot.save()
+      }
+      el('roots-actions').append(btn)
+    }
+    if (!el('roots-story').textContent) el('roots-story').textContent = bag.relic ? t('A gyökérpecsét nyitva.', 'The root seal is open.') : t('Gyógyítsd meg Eirát, beszélj vele, gyűjts fát és követ.', 'Heal Eira, talk to her, gather wood and stone.')
+  }
   scene.notify = (feedback) => {
+    updateRoots()
     const hero = session.world.get('player')
     if (!hero) return
     if (feedback === 'ready') document.body.dataset.ready = 'true'
