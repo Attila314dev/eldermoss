@@ -1,6 +1,8 @@
 import { Scene, type GameObjects } from 'phaser'
 import type { Entity, Point, DomainEvent } from '@eldermoss/core'
 import { map, type Session } from '../../../packages/simulation/index.ts'
+import { regionAt, noise } from '../../../packages/simulation/regions.ts'
+import { villageTextures, villageGround, ambient, villagerNames } from './village-art.ts'
 import { project, tileAt } from './projection.ts'
 import { terrain } from './terrain.ts'
 import type { SaveSlot } from './storage.ts'
@@ -68,7 +70,10 @@ export class Field extends Scene {
       .setDepth(p.y)
   }
   create() {
-    terrain(this)
+    villageTextures(this)
+    if (this.session.region === 'village') villageGround(this, this.session.world.seed)
+    else {
+    terrain(this, this.session.world.seed)
     for (let i = -1; i <= Math.max(map.width, map.height); i++) {
       for (const [x, y] of [
         [i, -1.15],
@@ -106,6 +111,9 @@ export class Field extends Scene {
     this.plant(9.7, 11.5, 7, 43)
     this.plant(3.2, 6, 8, 90)
     this.plant(12.5, 11, 8, 97)
+    }
+    const actors = this.session.world.all.filter((e) => e.components.position && regionAt(e.components.position) === this.session.region)
+    ambient(this, this.session.world.seed, this.session.region, new Set(actors.map((e) => (e.components.position?.x ?? 0) + ',' + (e.components.position?.y ?? 0))))
     this.trail = this.add.graphics().setDepth(-300)
     this.destination = this.add
       .ellipse(0, 0, 40, 19, 0xffed91, 0.3)
@@ -117,7 +125,7 @@ export class Field extends Scene {
       .setStrokeStyle(3, 0xffef99)
       .setDepth(-201)
       .setVisible(false)
-    for (const e of this.session.world.all) this.drawEntity(e)
+    for (const e of actors) this.drawEntity(e)
     if (!this.player) throw Error('Missing hero')
     const camera = this.cameras.main
     const resize = () =>
@@ -130,8 +138,9 @@ export class Field extends Scene {
       if (!document.querySelector('dialog[open]')) this.pick(camera.getWorldPoint(pointer.x, pointer.y))
     })
     for (let n = 0; n < 37; n++) {
+      const shift = this.session.region === 'village' ? project({x:20,y:0}) : {x:0,y:0}
       const dot = this.add
-        .circle(((n * 181) % 790) - 395, 135 + ((n * 79) % 512), 1 + (n % 2), 0xfffa99, 0.8)
+        .circle(shift.x + ((n * 181) % 790) - 395, shift.y + 135 + ((n * 79) % 512), 1 + (n % 2), 0xfffa99, 0.8)
         .setDepth(1300)
       this.tweens.add({
         targets: dot,
@@ -150,13 +159,20 @@ export class Field extends Scene {
   private drawEntity(e: Entity) {
     const pos = e.components.position
     if (!pos) return
-    const [key, frame, size] = art[e.kind],
-      p = project(pos)
+    const custom = e.kind === 'house' || e.kind === 'villager' || e.kind === 'gate'
+    const [key, frame, size] = custom ? [e.kind === 'gate' ? 'gate-sprite' : e.id, 0, e.kind === 'house' ? 184 : e.kind === 'gate' ? 95 : 76] as const : art[e.kind]
+    const p = project(pos)
     const shade = this.add
       .ellipse(p.x, p.y + 3, size * 0.7, size * 0.205, 0x112f20, e.kind === 'pond' ? 0 : 0.37)
       .setDepth(p.y - 1)
-    const body = this.plant(pos.x, pos.y, frame, size, key)
-    if (e.kind === 'tree' || e.kind === 'rock') this.cover.push(body)
+    const body = custom ? this.add.image(p.x, p.y + 5, key).setOrigin(.5,.92).setDisplaySize(size,size).setDepth(p.y) : this.plant(pos.x, pos.y, frame, size, key)
+    if (e.kind === 'tree' || e.kind === 'rock' || e.kind === 'house') this.cover.push(body)
+    if (e.kind === 'villager') {
+      const n = noise(this.session.world.seed,pos.x,pos.y,18)
+      this.tweens.add({targets:body,x:body.x+8+n*7,y:body.y-2,angle:2,duration:1100+n*900,yoyo:true,repeat:-1,delay:n*1200})
+      const name = villagerNames[e.id]
+      if (name && ['smith','cook','merchant'].includes(e.id)) this.add.text(p.x,p.y-70, name.hu.split(',')[0],{fontFamily:'Georgia',fontSize:'14px',color:'#ffe6b1',stroke:'#273528',strokeThickness:4}).setOrigin(.5).setDepth(p.y+4)
+    }
     const view = { body, shade }
     this.views.set(e.id, view)
     if (e.id === 'player') {
@@ -227,7 +243,13 @@ export class Field extends Scene {
   }
   choose(id: string) {
     const p = this.session.world.get(id)?.components.position
-    if (this.initialized && p) this.walk(p, id)
+    if (!this.initialized || !p) return
+    if (regionAt(p) !== this.session.region) {
+      const gate = this.session.world.get(this.session.gate)?.components.position
+      if (gate) this.walk(gate, this.session.gate)
+      return
+    }
+    this.walk(p, id)
   }
   private walk(p: Point, id: string) {
     const path = this.session.route(p)
