@@ -1,10 +1,12 @@
+import { gatheringRemaining, gatheringSource, type GatheringAction } from './professions.ts'
+import { farmer } from './economy.ts'
 import { regionAt } from './regions.ts'
 import type { Session } from './index.ts'
 
 export type Text = readonly [string, string]
 type Requirement =
   | { type: 'item'; item: string; amount: number; target: string }
-  | { type: 'resource'; item: string; amount: number; kind: string; bypass: string }
+  | { type: 'resource'; item: string; amount: number; kind: string; bypass: string; action?: GatheringAction }
   | { type: 'health'; target: string; bypass?: string }
   | { type: 'heat'; target: string }
 export type QuestStep = { id: string; title: Text; requirement: Requirement }
@@ -33,6 +35,13 @@ export const quests: readonly QuestDefinition[] = [
 
 export function questState(session: Session, quest: QuestDefinition) {
   const bag = session.world.get('player')?.components.inventory ?? {}
+  const extended = Boolean(session.world.get('smith'))
+  if (extended && quest.id === 'roots') quest = { ...quest, steps: quest.steps.map((step) => step.id === 'craft' ? { ...step, title: ['Készíts lámpást Bramnál (4 fa, 2 kő)', 'Craft a lantern at Bram’s forge (4 wood, 2 stone)'], requirement: { type: 'item', item: 'lantern', amount: 1, target: 'smith' } } : step) }
+  if (extended && quest.id === 'garden') quest = { ...quest, title: ['Anna kertje', 'Anna’s garden'], steps: [
+    { id: 'seed', title: ['Gyűjts vadon termő gyógyfüvet', 'Gather wild herbs'], requirement: { type: 'resource', item: 'wild-herb', amount: 1, kind: 'tree', action: 'forage', bypass: 'garden' } },
+    { id: 'plant', title: ['Ültess gyógyfüvet Anna kertjében', 'Plant herbs in Anna’s garden'], requirement: { type: 'item', item: 'garden', amount: 1, target: farmer } },
+    { id: 'harvest', title: ['Arasd le az érett gyógyfüvet', 'Harvest mature herbs'], requirement: { type: 'item', item: 'herb', amount: 1, target: farmer } },
+  ] }
   const steps = quest.steps.map((step) => {
     const r = step.requirement
     let current = 0
@@ -40,6 +49,7 @@ export function questState(session: Session, quest: QuestDefinition) {
     if (r.type === 'item' || r.type === 'resource') {
       total = r.amount
       current = bag[r.item] ?? 0
+      if (quest.id === 'garden' && step.id === 'harvest' && bag['farm-harvested']) current = total
       if (r.type === 'resource' && bag[r.bypass]) current = total
     } else if (r.type === 'health') {
       const hp = session.world.get(r.target)?.components.health
@@ -58,11 +68,11 @@ export function questState(session: Session, quest: QuestDefinition) {
 export function questTarget(session: Session, step: QuestStep): string | undefined {
   const r = step.requirement
   if (r.type !== 'resource') return session.world.get(r.target) ? r.target : undefined
-  const bag = session.world.get('player')?.components.inventory ?? {}
+  const action = r.action ?? 'gather'
   let best: { id: string; length: number } | undefined
   let remote = false
   for (const e of session.world.all) {
-    if (e.kind !== r.kind || bag['gathered-' + e.id] || !e.components.position) continue
+    if (e.kind !== r.kind || !e.components.position || regionAt(e.components.position) !== 'forest' || !gatheringSource(e, action)?.yields[r.item] || gatheringRemaining(session.world, e.id, action) > 0) continue
     if (regionAt(e.components.position) !== session.region) { remote = true; continue }
     const path = session.route(e.components.position)
     if (path && (!best || path.length < best.length)) best = { id: e.id, length: path.length }
