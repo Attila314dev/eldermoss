@@ -1,6 +1,8 @@
 import { Scene, type GameObjects } from 'phaser'
 import type { Entity, Point, DomainEvent } from '@eldermoss/core'
 import { map, type Session } from '../../../packages/simulation/index.ts'
+import { gatheringSource, gatheringRemaining } from '../../../packages/simulation/professions.ts'
+import { plotState, farmSlots, farmer } from '../../../packages/simulation/economy.ts'
 import { regionAt, noise } from '../../../packages/simulation/regions.ts'
 import { villageTextures, villageGround, ambient, villagerNames } from './village-art.ts'
 import { project, tileAt } from './projection.ts'
@@ -31,7 +33,7 @@ const dirs: Record<string, [number, number]> = {
   z: [0, 1],
   c: [1, 0],
 }
-type View = { body: GameObjects.Image; shade: GameObjects.Ellipse; flame?: GameObjects.Image }
+type View = { body: GameObjects.Image; shade: GameObjects.Ellipse; flame?: GameObjects.Image; outline?: GameObjects.Image; depleted?: boolean; timer?: GameObjects.Text }
 type Feedback = 'blocked' | 'approach' | 'select' | 'ready' | DomainEvent
 export class Field extends Scene {
   readonly session: Session
@@ -40,6 +42,8 @@ export class Field extends Scene {
   private player?: View
   private halo?: GameObjects.Ellipse
   private cover: GameObjects.Image[] = []
+  private plots: GameObjects.Image[] = []
+  private plotLabels: GameObjects.Text[] = []
   private ring?: GameObjects.Ellipse
   private destination?: GameObjects.Ellipse
   private trail?: GameObjects.Graphics
@@ -68,6 +72,57 @@ export class Field extends Scene {
       .setOrigin(0.5, 0.92)
       .setDisplaySize(size, size)
       .setDepth(p.y)
+  }
+  // Canvas renderer: cache an alpha-mask silhouette rather than relying on a WebGL-only shader.
+  private outlineKey(body: GameObjects.Image) {
+    const key = `outline-${body.texture.key}-${body.frame.name}`
+    if (this.textures.exists(key)) return key
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = 144
+    const g = cv.getContext('2d')
+    if (!g) throw Error('Canvas 2D')
+    const src = body.texture.getSourceImage() as HTMLImageElement | HTMLCanvasElement
+    const f = body.frame
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6
+      g.drawImage(src, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 8 + Math.cos(a) * 3, 8 + Math.sin(a) * 3, 128, 128)
+    }
+    g.globalCompositeOperation = 'source-in'
+    g.fillStyle = '#f6df92'
+    g.fillRect(0, 0, 144, 144)
+    this.textures.addCanvas(key, cv)
+    return key
+  }
+  private drawFarm() {
+    for (let i = 0; i < farmSlots; i++) {
+      const x = 25 + i % 2, y = 9 + Math.floor(i / 2)
+      const p = project({ x, y })
+      const bed = this.add.graphics().setDepth(-250)
+      bed.fillStyle(0x4b3225, .96).lineStyle(2, 0xc3a574, .9)
+      bed.beginPath().moveTo(p.x, p.y - 20).lineTo(p.x + 39, p.y).lineTo(p.x, p.y + 20).lineTo(p.x - 39, p.y).closePath().fillPath().strokePath()
+      for (let j = -1; j <= 1; j++) bed.lineStyle(2, 0x85603c, .9).lineBetween(p.x - 20 + j * 9, p.y - 8 - j * 4, p.x + 20 + j * 9, p.y + 8 - j * 4)
+      this.plots.push(this.plant(x, y, 14, 44, 'forest').setVisible(false))
+      this.plotLabels.push(this.add.text(p.x, p.y + 8, '', { fontFamily: 'Georgia', fontSize: '13px', color: '#fff2bf', stroke: '#32271c', strokeThickness: 3 }).setOrigin(.5).setDepth(p.y + 2))
+    }
+  }
+  private refreshEconomy() {
+    for (const [id, view] of this.views) {
+      const entity = this.session.world.get(id)
+      if (!entity || this.session.region !== 'forest') continue
+      const actions = (['gather', 'forage'] as const).filter((action) => gatheringSource(entity, action))
+      if (!actions.length) continue
+      const remaining = actions.map((action) => gatheringRemaining(this.session.world, id, action))
+      view.depleted = remaining.every((seconds) => seconds > 0) && entity.kind !== 'pond'
+      const wait = Math.max(...remaining)
+      view.timer?.setText(wait > 0 ? `${wait}s` : '').setVisible(wait > 0)
+      view.outline?.setVisible(!view.depleted)
+      if (entity.kind !== 'tree' && entity.kind !== 'rock') view.body.setAlpha(view.depleted ? .25 : 1)
+    }
+    for (let i = 0; i < this.plots.length; i++) {
+      const plot = plotState(this.session.world, i)
+      this.plots[i].setVisible(Boolean(plot.crop)).setDisplaySize(plot.remaining ? 28 : 48, plot.remaining ? 28 : 48)
+      this.plotLabels[i].setText(plot.crop ? plot.remaining ? `${plot.remaining}s` : '✓' : String(i + 1))
+    }
   }
   create() {
     villageTextures(this)
@@ -126,7 +181,12 @@ export class Field extends Scene {
     this.plant(12.5, 11, 8, 97)
     }
     const actors = this.session.world.all.filter((e) => e.components.position && regionAt(e.components.position) === this.session.region)
-    ambient(this, this.session.world.seed, this.session.region, new Set(actors.map((e) => (e.components.position?.x ?? 0) + ',' + (e.components.position?.y ?? 0))))
+    const occupied = new Set(actors.map((e) => (e.components.position?.x ?? 0) + ',' + (e.components.position?.y ?? 0)))
+    if (this.session.region === 'village') {
+      for (let i = 0; i < farmSlots; i++) occupied.add(`${25 + i % 2},${9 + Math.floor(i / 2)}`)
+      this.drawFarm()
+    }
+    ambient(this, this.session.world.seed, this.session.region, occupied)
     this.trail = this.add.graphics().setDepth(-300)
     this.destination = this.add
       .ellipse(0, 0, 40, 19, 0xffed91, 0.3)
@@ -139,6 +199,8 @@ export class Field extends Scene {
       .setDepth(-201)
       .setVisible(false)
     for (const e of actors) this.drawEntity(e)
+    this.refreshEconomy()
+    this.time.addEvent({ delay: 400, loop: true, callback: () => this.refreshEconomy() })
     if (!this.player) throw Error('Missing hero')
     const camera = this.cameras.main
     const resize = () =>
@@ -184,9 +246,16 @@ export class Field extends Scene {
       const n = noise(this.session.world.seed,pos.x,pos.y,18)
       this.tweens.add({targets:body,x:body.x+8+n*7,y:body.y-2,angle:2,duration:1100+n*900,yoyo:true,repeat:-1,delay:n*1200})
       const name = villagerNames[e.id]
-      if (name && ['smith','cook','merchant'].includes(e.id)) this.add.text(p.x,p.y-70, name.hu.split(',')[0],{fontFamily:'Georgia',fontSize:'14px',color:'#ffe6b1',stroke:'#273528',strokeThickness:4}).setOrigin(.5).setDepth(p.y+4)
+      if (name && ['smith','cook','merchant',farmer].includes(e.id)) this.add.text(p.x,p.y-70, name.hu.split(',')[0],{fontFamily:'Georgia',fontSize:'14px',color:'#ffe6b1',stroke:'#273528',strokeThickness:4}).setOrigin(.5).setDepth(p.y+4)
     }
-    const view = { body, shade }
+    const view: View = { body, shade }
+    if (e.id !== 'player' && e.kind !== 'house') {
+      view.outline = this.add.image(body.x, body.y, this.outlineKey(body))
+        .setOrigin(.5, (8 + 128 * body.originY) / 144).setDisplaySize(size * 1.125, size * 1.125).setDepth(body.depth - .1).setAlpha(.8)
+    }
+    if (this.session.region === 'forest' && (gatheringSource(e, 'gather') || gatheringSource(e, 'forage'))) {
+      view.timer = this.add.text(p.x, p.y - size * .72, '', { fontFamily: 'Georgia', fontSize: '15px', color: '#e9d39b', stroke: '#26372a', strokeThickness: 4 }).setOrigin(.5).setDepth(p.y + 3).setVisible(false)
+    }
     this.views.set(e.id, view)
     if (e.id === 'player') {
       this.player = view
@@ -211,7 +280,10 @@ export class Field extends Scene {
       e = this.session.world.get(id)
     if (!view || !e) return
     const { body } = view
-    if (e.kind === 'campfire') body.setFrame(e.components.heat === 0 ? 1 : 0)
+    if (e.kind === 'campfire') {
+      body.setFrame(e.components.heat === 0 ? 1 : 0)
+      view.outline?.setTexture(this.outlineKey(body))
+    }
     if (e.components.statuses?.includes('burning') && !view.flame)
       view.flame = this.add
         .image(body.x, body.y - 55, 'grove', 0)
@@ -249,8 +321,12 @@ export class Field extends Scene {
       this.choose(id)
       return
     }
-    const to = tileAt(p),
-      target = this.session.at(to)
+    const to = tileAt(p)
+    if (this.session.region === 'village' && to.x >= 25 && to.x <= 26 && to.y >= 9 && to.y <= 10) {
+      this.choose(farmer)
+      return
+    }
+    const target = this.session.at(to)
     if (target) this.choose(target.id)
     else this.walk(to, '')
   }
@@ -354,7 +430,12 @@ export class Field extends Scene {
         prop.y > body.y &&
         prop.y - body.y < prop.displayHeight * 0.85 &&
         Math.abs(prop.x - body.x) < prop.displayWidth * 0.4
-      prop.setAlpha(overlaps ? 0.42 : 1)
+      const depleted = [...this.views.values()].some((v) => v.body === prop && v.depleted)
+      prop.setAlpha(depleted ? .24 : overlaps ? .42 : 1)
+    }
+    for (const actor of this.views.values()) {
+      const sprite = actor.body
+      actor.outline?.setPosition(sprite.x, sprite.y).setDisplaySize(sprite.displayWidth * 1.125, sprite.displayHeight * 1.125).setAngle(sprite.angle).setFlipX(sprite.flipX).setDepth(sprite.depth - .1).setAlpha(sprite.alpha * .8)
     }
     if (this.moving || document.querySelector('dialog[open]')) return
     let dest: Point | undefined
