@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { quests, questState, questTarget } from '../../packages/simulation/quests.ts'
+import { professionState } from '../../packages/simulation/professions.ts'
 import { Session } from '../../packages/simulation/index.ts'
 function approach(s: Session, id: string) {
   const pos = s.world.get(id)?.components.position
@@ -70,5 +71,32 @@ describe('Quest tracker', () => {
     s.apply('echo', 'physical', 40)
     s.interact('echo', 'seal')
     expect(questState(s, roots).done).toBe(true)
+  })
+})
+
+describe('Professions and gathering', () => {
+  it('awards materials and XP only once, restores progress, and preserves legacy credit', () => {
+    const s = Session.start()
+    approach(s, 'oak')
+    expect(s.interact('oak', 'gather')).toBe('gathered')
+    expect(s.interact('oak', 'gather')).toBe('depleted')
+    expect(s.world.get('player')?.components.inventory?.bark).toBe(1)
+    expect(professionState(s.world, 'woodcutting').xp).toBe(10)
+    approach(s, 'pine')
+    expect(s.interact('pine', 'gather')).toBe('gathered')
+    expect(professionState(s.world, 'woodcutting').level).toBe(2)
+    approach(s, 'moss')
+    expect(s.interact('moss', 'forage')).toBe('gathered')
+    expect(s.interact('moss', 'gather')).toBe('gathered')
+    expect(professionState(s.world, 'mining').xp).toBe(10)
+    const restored = Session.restore(s.serialize())
+    expect(restored.world.get('player')?.components.inventory?.['moss-fiber']).toBe(2)
+    expect(professionState(restored.world, 'herbalism').xp).toBe(10)
+    const old = Session.start()
+    old.world.set('player', 'inventory', { wood: 2, 'gathered-oak': 1 })
+    expect(professionState(old.world, 'woodcutting').xp).toBe(10)
+    approach(old, 'pine')
+    old.interact('pine', 'gather')
+    expect(professionState(old.world, 'woodcutting').xp).toBe(20)
   })
 })
