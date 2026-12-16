@@ -4,7 +4,7 @@ import catalog from '../content/gathering.json' with { type: 'json' }
 export type GatheringAction = 'gather' | 'forage'
 type Bag = Record<string, number>
 type Source = {
-  action: string; kind: string; target?: string; profession: string; xp: number
+  action: string; kind: string; target?: string; profession: string; xp: number; respawnSeconds: number
   yields: Record<string, number | undefined>
 }
 const sources: readonly Source[] = catalog.sources
@@ -18,6 +18,11 @@ export function gatheringSource(entity: Entity, action: GatheringAction) {
 }
 export function gatheringMarker(id: string, action: GatheringAction) {
   return (action === 'gather' ? 'gathered-' : 'foraged-') + id
+}
+export const nowSeconds = () => Math.floor(Date.now() / 1000)
+export function gatheringRemaining(world: World, id: string, action: GatheringAction, now = nowSeconds()) {
+  const marker = gatheringMarker(id, action)
+  return Math.max(0, (world.get('player')?.components.timers?.[marker] ?? 0) - now)
 }
 export function professionXP(world: World, id: string) {
   const bag = world.get('player')?.components.inventory ?? {}
@@ -42,22 +47,23 @@ export function awardProfession(world: World, bag: Bag, id: string, amount: numb
   if (!professions.some((p) => p.id === id)) throw Error('Unknown profession')
   bag['xp-' + id] = Math.min(1_000_000, professionXP(world, id) + amount)
 }
-export function gather(world: World, entity: Entity, action: GatheringAction): string {
+export function gather(world: World, entity: Entity, action: GatheringAction, now = nowSeconds()): string {
   const source = gatheringSource(entity, action)
   if (!source) return 'invalid'
   const bag = { ...world.get('player')?.components.inventory }
   const marker = gatheringMarker(entity.id, action)
-  if (bag[marker]) return 'depleted'
+  if (gatheringRemaining(world, entity.id, action, now) > 0) return 'depleted'
   if (marker.length > 48) return 'invalid'
   bag[marker] = 1
   for (const [id, amount] of Object.entries(source.yields)) {
     if (amount === undefined) continue
     const next = (bag[id] ?? 0) + amount
-    if (next > 1_000_000) return 'bag-full'
+    if (!Number.isSafeInteger(next)) return 'bag-full'
     bag[id] = next
   }
   awardProfession(world, bag, source.profession, source.xp)
-  if (Object.keys(bag).length > 256) return 'bag-full'
+  if (Object.keys(bag).length > 4096) return 'bag-full'
   world.set('player', 'inventory', bag)
+  world.set('player', 'timers', { ...world.get('player')?.components.timers, [marker]: now + source.respawnSeconds })
   return 'gathered'
 }
