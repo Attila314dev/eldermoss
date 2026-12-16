@@ -1,8 +1,9 @@
 import { map } from '../../../packages/simulation/index.ts'
+import { noise } from '../../../packages/simulation/regions.ts'
 import { project } from './projection.ts'
 import type { Scene } from 'phaser'
 // Bake static terrain once. The scene and hit tests share the same world-to-diamond projection.
-export function terrain(scene: Scene) {
+export function terrain(scene: Scene, seed = 314) {
   const width = 2200,
     height = 1400,
     left = -width / 2,
@@ -42,7 +43,7 @@ export function terrain(scene: Scene) {
       g.lineTo(p.x, p.y + h)
       g.lineTo(p.x - w, p.y)
       g.closePath()
-      g.fillStyle = (x + y) % 2 ? 'rgba(234,250,146,.07)' : 'rgba(0,53,35,.07)'
+      g.fillStyle = ['rgba(234,250,146,.07)', 'rgba(0,53,35,.07)', 'rgba(214,221,125,.09)', 'rgba(15,76,45,.09)'][Math.floor(noise(seed,x,y,2)*4)]
       g.fill()
       g.strokeStyle = 'rgba(255,244,171,.23)'
       g.lineWidth = 0.9
