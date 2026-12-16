@@ -23,7 +23,7 @@ async function init() {
     </div>
     <div id="dock">
       <div id="target-bar"><div id="target-readout"><b id="name"></b><span id="value"></span></div><div id="feedback" aria-live="polite">${t('Az erdő ébred…', 'The forest stirs…')}</div></div>
-      <div id="roots-panel"><div id="roots-bag"></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
+      <div id="roots-panel"><div id="roots-bag"></div><div id="roots-story" aria-live="polite"></div><button id="roots-next"></button><div id="roots-actions"></div></div>
       <div id="slots">${effects.map((name, i) => `<button data-cast="${name}" id="cast-${name}"><span>${icon(name)}</span>${label(name)}<kbd>${i + 1}</kbd></button>`).join('')}</div>
     </div>
     <dialog id="guide"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form>
@@ -88,18 +88,32 @@ async function init() {
   function updateRoots() {
     const bag = session.world.get('player')?.components.inventory ?? {}
     el('roots-bag').textContent = t('Fa', 'Wood') + ': ' + (bag.wood ?? 0) + ' · ' + t('Kő', 'Stone') + ': ' + (bag.stone ?? 0) + ' · ' + t('Lámpás', 'Lantern') + ': ' + (bag.lantern ?? 0) + ' · ' + t('Gyógyfű', 'Herb') + ': ' + (bag.herb ?? 0)
+    const next = el<HTMLButtonElement>('roots-next')
+    const needed = !bag.oath
+      ? 'eira'
+      : !bag.lantern && (bag.wood ?? 0) < 4
+        ? session.world.all.find((e) => e.kind === 'tree' && !bag['gathered-' + e.id])?.id
+        : !bag.lantern && (bag.stone ?? 0) < 2
+          ? session.world.all.find((e) => e.kind === 'rock' && !bag['gathered-' + e.id])?.id
+          : !bag.lantern ? 'hearth' : !bag.relic ? 'echo' : undefined
+    next.hidden = Boolean(bag.relic)
+    next.disabled = !needed
+    next.textContent = !bag.oath ? t('→ Eira: gyógyítás és beszélgetés', '→ Eira: heal and talk')
+      : !bag.lantern ? t('→ Lámpás: fa ', '→ Lantern: wood ') + Math.min(bag.wood ?? 0, 4) + '/4 · ' + t('kő ', 'stone ') + Math.min(bag.stone ?? 0, 2) + '/2' + (needed === 'hearth' ? t(' · készítés', ' · craft') : '')
+      : t('→ Élőholt őr: gyógyítás és pecsét', '→ Undead guardian: restore and seal')
+    next.onclick = () => { if (needed) scene.choose(needed) }
     const target = session.world.get(scene.selected)
     const allowed = target?.kind === 'tree' || target?.kind === 'rock' ? ['gather'] : target?.id === 'hearth' ? ['craft'] : target?.id === 'pool' ? ['plant', 'harvest'] : target?.id === 'eira' ? ['speak'] : target?.id === 'echo' ? ['seal'] : []
     el('roots-actions').replaceChildren()
     for (const [action, hu, en] of actions) {
       if (!allowed.includes(action)) continue
       const btn = document.createElement('button')
-      btn.textContent = t(hu, en)
+      btn.textContent = action === 'craft' ? t('Lámpás (4 fa + 2 kő)', 'Lantern (4 wood + 2 stone)') : t(hu, en)
       btn.disabled = !session.inReach(scene.selected)
       btn.onclick = () => {
         const result = session.interact(scene.selected, action)
-        const message = messages[result] ?? messages.invalid
-        el('roots-story').textContent = t(message[0], message[1])
+        const message = result === 'materials' && action === 'craft' ? [t('A lámpáshoz 4 fa és 2 kő kell. A nyílgomb megkeresi a következő lelőhelyet.', 'The lantern needs 4 wood and 2 stone. The arrow button locates the next resource.'), ''] : messages[result] ?? messages.invalid
+        el('roots-story').textContent = message[1] ? t(message[0], message[1]) : message[0]
         updateRoots()
         void slot.save()
       }
