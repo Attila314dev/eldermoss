@@ -81,6 +81,9 @@ def check(browser, width, height, full=False, mobile=True):
         ready(page)
         print(width, "ready incl. settle (ms)", round((time.monotonic() - start) * 1000), flush=True)
         expect(loc("#pos")).to_have_text("8 · 8")
+        tap("quest-log")
+        loc('[data-quest="trial"]').click()
+        expect(loc("#quest-title")).to_have_text("A tisztás próbája")
         snap(page, f"field-{width}")
         if not mobile:
             page.keyboard.press("q")
