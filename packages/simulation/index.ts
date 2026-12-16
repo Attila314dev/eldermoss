@@ -7,7 +7,7 @@ import {
   type Entity,
   type Point,
 } from '@eldermoss/core'
-import map from '../content/neutral.json' with { type: 'json' }
+import { map } from './level.ts'
 import rules from '../content/reactions.json' with { type: 'json' }
 export { map }
 const engine = new EffectEngine(rules)

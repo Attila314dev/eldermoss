@@ -92,7 +92,9 @@ export function terrain(scene: Scene) {
     g.strokeStyle = col
     g.stroke()
   }
-  const p = project({ x: 9, y: 12 })
+  const pool = map.instances.find((i) => i.id === 'pool')
+  if (!pool) throw Error('Pond required')
+  const p = project(pool)
   const water = g.createRadialGradient(p.x, p.y, 5, p.x, p.y, 132)
   water.addColorStop(0, '#136c7a')
   water.addColorStop(0.58, '#32aaa5')

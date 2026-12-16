@@ -1,6 +1,6 @@
 import { Scene, type GameObjects } from 'phaser'
 import type { Entity, Point, DomainEvent } from '@eldermoss/core'
-import type { Session } from '../../../packages/simulation/index.ts'
+import { map, type Session } from '../../../packages/simulation/index.ts'
 import { project, tileAt } from './projection.ts'
 import { terrain } from './terrain.ts'
 import type { SaveSlot } from './storage.ts'
@@ -69,12 +69,12 @@ export class Field extends Scene {
   }
   create() {
     terrain(this)
-    for (let i = -1; i < 18; i++) {
+    for (let i = -1; i <= Math.max(map.width, map.height); i++) {
       for (const [x, y] of [
         [i, -1.15],
         [-1.1, i],
-        [i, 17.4],
-        [17.4, i],
+        [i, map.height + 0.4],
+        [map.width + 0.4, i],
       ]) {
         const top = x < 0 || y < 0
         this.plant(x, y, top ? 3 : 6, top ? 175 + (i % 3) * 16 : 104)

@@ -1,0 +1,52 @@
+{
+  "map": "neutral",
+  "elements": ["water", "fire", "air", "light", "shadow"],
+  "templates": {
+    "hero": {
+      "life": "human",
+      "health": {
+        "value": 100,
+        "max": 100
+      },
+      "inventory": {},
+      "statuses": [],
+      "elements": {}
+    },
+    "human": {
+      "life": "human",
+      "health": {
+        "value": 60,
+        "max": 100
+      },
+      "statuses": []
+    },
+    "undead": {
+      "life": "undead",
+      "health": {
+        "value": 60,
+        "max": 100
+      },
+      "statuses": []
+    },
+    "tree": {
+      "material": "wood",
+      "statuses": []
+    },
+    "campfire": {
+      "heat": 80,
+      "elements": {
+        "fire": 1
+      }
+    },
+    "rock": {
+      "material": "stone"
+    },
+    "pond": {
+      "material": "water",
+      "elements": {
+        "water": 1
+      }
+    }
+  },
+  "spawnable": ["human", "undead", "tree", "rock", "campfire"]
+}
