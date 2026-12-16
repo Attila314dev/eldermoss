@@ -1,1 +1,37 @@
-{"name":"eldermoss","version":"0.1.0-alpha.1","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build && node tools/cache.mjs","test":"vitest run","e2e":"python tests/browser.py","simulate":"node tools/simulate.ts"},"devDependencies":{"@types/node":"^24.19.5","prettier":"^3.10.3","typescript":"^5.9.3","vite":"^7.3.8","vitest":"^3.2.7"},"dependencies":{"@fontsource/alegreya":"^5.3.1","@fontsource/cinzel":"^5.3.1","@fontsource/nunito-sans":"^5.3.1"}}
+{
+  "name": "eldermoss",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node tools/cache.mjs",
+    "test": "vitest run",
+    "e2e": "python tests/browser.py",
+    "simulate": "node tools/simulate.ts",
+    "dev:genesis": "vite --config apps/isometric/vite.config.ts",
+    "build:genesis": "npm run typecheck && vite build --config apps/isometric/vite.config.ts && node tools/genesis-cache.mjs",
+    "typecheck": "npm run typecheck -w @eldermoss/core && tsc --noEmit",
+    "lint": "biome lint packages apps tests/genesis tools/genesis-cache.mjs",
+    "test:core": "npm test -w @eldermoss/core",
+    "smoke:genesis": "python tests/genesis/browser.py",
+    "headless": "node tools/headless.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "^24.19.5",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "4.1.12"
+  },
+  "dependencies": {
+    "@fontsource/alegreya": "^5.3.1",
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/nunito-sans": "^5.3.1",
+    "phaser": "4.3.0"
+  },
+  "workspaces": [
+    "packages/core"
+  ]
+}

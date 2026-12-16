@@ -1,0 +1,32 @@
+[
+  {
+    "effect": "physical",
+    "match": { "life": "human" },
+    "action": { "type": "delta", "field": "health", "sign": -1 }
+  },
+  {
+    "effect": "healing",
+    "match": { "life": "human" },
+    "action": { "type": "delta", "field": "health", "sign": 1 }
+  },
+  {
+    "effect": "physical",
+    "match": { "life": "undead" },
+    "action": { "type": "delta", "field": "health", "sign": 1 }
+  },
+  {
+    "effect": "healing",
+    "match": { "life": "undead" },
+    "action": { "type": "delta", "field": "health", "sign": -1 }
+  },
+  {
+    "effect": "fire",
+    "match": { "material": "wood" },
+    "action": { "type": "status", "status": "burning" }
+  },
+  {
+    "effect": "water",
+    "match": { "kind": "campfire" },
+    "action": { "type": "delta", "field": "heat", "sign": -1 }
+  }
+]
