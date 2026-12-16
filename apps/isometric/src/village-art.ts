@@ -6,7 +6,7 @@ const villagers: Record<string, { hu: string; en: string; color: string; frame: 
   smith: { hu: 'Bram, a kovács', en: 'Bram, the blacksmith', color: '#97644d', frame: 0, role: 'smith' },
   cook: { hu: 'Mira, a szakács', en: 'Mira, the cook', color: '#d3c7a2', frame: 3, role: 'cook' },
   merchant: { hu: 'Orin, a kereskedő', en: 'Orin, the merchant', color: '#767c99', frame: 0, role: 'merchant' },
-  'villager-anna': { hu: 'Anna', en: 'Anna', color: '#8a9b71', frame: 3, role: 'villager' },
+  'villager-anna': { hu: 'Anna, a gazda', en: 'Anna, the farmer', color: '#8a9b71', frame: 3, role: 'farmer' },
   'villager-borin': { hu: 'Borin', en: 'Borin', color: '#8a8770', frame: 0, role: 'villager' },
   'villager-lina': { hu: 'Lina', en: 'Lina', color: '#ac8178', frame: 3, role: 'villager' },
 }
@@ -108,7 +108,8 @@ export function villageTextures(scene: Scene) {
     g.fillRect(0, 0, 256, 256)
     g.globalAlpha = 1
     g.globalCompositeOperation = 'source-over'
-    if (v.role !== 'villager') sign(g, v.role, 206, 177)
+    if (v.role !== 'villager' && v.role !== 'farmer') sign(g, v.role, 206, 177)
+    if (v.role === 'farmer') frame(scene, g, 10, 178, 174, 76)
   })
   canvas(scene, 'gate-sprite', 256, 256, (g) => frame(scene, g, 15, 0, 0, 256))
   canvas(scene, 'wind-grass', 256, 256, (g) => frame(scene, g, 14, 0, 0, 256))
