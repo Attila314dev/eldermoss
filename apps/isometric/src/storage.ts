@@ -47,8 +47,9 @@ export class SaveSlot {
     this.state = state
     this.onChange()
   }
-  static async connect() {
+  static async connect(village = false) {
     const store = new SaveSlot()
+    if (village) store.session = Session.start(314, 'village')
     try {
       store.db = await open()
       store.previous = await read(store.db)
@@ -62,7 +63,8 @@ export class SaveSlot {
         }
       }
       store.state = 'saved'
-      if (store.previous === undefined) await store.save()
+      if (village) store.session.enableRegions()
+      if (store.previous === undefined || village) await store.save()
     } catch {
       store.state = 'temporary'
     }
