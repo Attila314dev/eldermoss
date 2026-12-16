@@ -1,4 +1,5 @@
 import type { Components, Point } from '@eldermoss/core'
+import { characters } from '../content/characters.ts'
 import { map } from './level.ts'
 
 export type Region = 'forest' | 'village'
@@ -29,6 +30,10 @@ export const villageSites: readonly Site[] = [
   site('villager-borin', 'villager', 10, 9), site('villager-lina', 'villager', 9, 12),
   site('village-gate', 'gate', 16, 8),
 ]
+// Optional additive residents: an occupied tile in an old save is never overwritten.
+export const visitorSites: readonly Site[] = characters.flatMap((c) =>
+  c.at ? [site(c.id, c.id === 'visitor-orris' ? 'undead' : 'villager', c.at[0], c.at[1])] : [],
+)
 export const forestGate: Site = { id: 'forest-gate', kind: 'gate', x: 16, y: 8 }
 export const cellKey = (p: Point) => p.x + 40 * p.y
 // The visual generator has its own deterministic hash; it never consumes gameplay RNG.
@@ -46,7 +51,7 @@ export function villageBlocked() {
 export type TerrainTile = { x: number; y: number; type: 'grass' | 'road' | 'water' | 'plaza'; shade: number; decor: 'grass' | 'flower' | 'none' }
 export function generateTiles(seed: number, region: Region): TerrainTile[] {
   const offset = offsetFor(region)
-  const occupied = new Set((region === 'village' ? villageSites : [...map.instances, forestGate]).map(cellKey))
+  const occupied = new Set((region === 'village' ? [...villageSites, ...visitorSites] : [...map.instances, forestGate]).map(cellKey))
   const houses = villageBlocked()
   const water = new Set(map.waterTiles.map(([x, y]) => cellKey({ x, y })))
   const tiles: TerrainTile[] = []
@@ -82,5 +87,5 @@ export function forestSites(seed: number): Site[] {
   return result
 }
 export function extraSites(seed: number): Site[] {
-  return [forestGate, ...villageSites, ...forestSites(seed)]
+  return [forestGate, ...villageSites, ...forestSites(seed), ...visitorSites]
 }
