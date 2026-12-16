@@ -6,6 +6,7 @@ import { EconomyPanel } from './economy-panel.ts'
 import { farmer, stations } from '../../../packages/simulation/economy.ts'
 import { ProfessionPanel, materialName } from './profession-panel.ts'
 import { QuestTracker } from './quest-tracker.ts'
+import { characters, characterById } from '../../../packages/content/characters.ts'
 import { villagerNames } from './village-art.ts'
 import { Field } from './scene.ts'
 import { SaveSlot } from './storage.ts'
@@ -29,12 +30,13 @@ async function init() {
     </div>
     <div id="dock">
       <div id="target-bar"><div id="target-readout"><b id="name"></b><span id="value"></span></div><div id="feedback" aria-live="polite">${t('Az erdő ébred…', 'The forest stirs…')}</div></div>
-      <div id="roots-panel"><div id="region-nav"><span>${session.region === 'village' ? t('Mohafalva · település', 'Moss village · settlement') : t('Erdei tisztás · vadon', 'Forest glade · wilderness')}</span><button id="region-exit">${session.region === 'village' ? t('Erdő →', 'Forest →') : t('Falu →', 'Village →')}</button></div><div id="material-header"><div id="roots-bag"></div><button id="inventory-open">${t('Zsák', 'Bag')}</button><button id="profession-open">${t('Szakmák', 'Skills')}</button></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
+      <div id="roots-panel"><div id="region-nav"><span>${session.region === 'village' ? t('Mohafalva · település', 'Moss village · settlement') : t('Erdei tisztás · vadon', 'Forest glade · wilderness')}</span>${session.region === 'village' ? `<button id="residents-open">${t('Lakók', 'Residents')}</button>` : ''}<button id="region-exit">${session.region === 'village' ? t('Erdő →', 'Forest →') : t('Falu →', 'Village →')}</button></div><div id="material-header"><div id="roots-bag"></div><button id="inventory-open">${t('Zsák', 'Bag')}</button><button id="profession-open">${t('Szakmák', 'Skills')}</button></div><div id="roots-story" aria-live="polite"></div><div id="roots-actions"></div></div>
       <div id="slots">${effects.map((name, i) => `<button data-cast="${name}" id="cast-${name}"><span>${icon(name)}</span>${label(name)}<kbd>${i + 1}</kbd></button>`).join('')}</div>
     </div>
     <dialog id="quest-journal"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2>${t('Küldetésnapló', 'Quest journal')}</h2><p>${t('Válassz követendő küldetést. A felső sáv a következő célhoz vezet.', 'Choose a quest to track. The top banner guides you to the next objective.')}</p><div id="quest-list"></div></dialog>
     <dialog id="profession-dialog"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2>${t('Szakmák', 'Professions')}</h2><div id="profession-list"></div><h2>${t('Nyersanyagok', 'Materials')}</h2><div id="material-list"></div></dialog>
     <dialog id="economy-dialog"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2 id="economy-title"></h2><p id="economy-result" aria-live="polite"></p><div id="economy-list"></div></dialog>
+    <dialog id="residents-dialog"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form><h2>${t('Mohafalva lakói', 'Moss village residents')}</h2><p>${t('Koppints egy lakóra, hogy odasétálj hozzá.', 'Tap a resident to walk to them.')}</p><div id="residents-list"></div></dialog>
     <dialog id="guide"><form method="dialog"><button aria-label="${t('Bezárás', 'Close')}">${icon('close')}</button></form>
       <div class="over">Eldermoss · Genesis</div><h2>${help}</h2>
       <p>${t('Bökj a talajra a sétához. Ha megérintesz egy szereplőt vagy tárgyat, a vándor odamegy hozzá. Az alsó gombokkal egyenként 20 erősségű hatást válthatsz ki.', 'Tap the ground to walk. Tap a character or object to approach it. Use the bottom buttons to apply an effect of strength 20.')}</p>
@@ -50,6 +52,27 @@ async function init() {
   }
   const professionPanel = new ProfessionPanel(session.world, () => scene.stopInput())
   el('region-exit').onclick = () => scene.choose(session.gate)
+  const residentsOpen = document.getElementById('residents-open')
+  if (residentsOpen) residentsOpen.onclick = () => {
+    scene.stopInput()
+    const dialog = el<HTMLDialogElement>('residents-dialog')
+    const list = el('residents-list')
+    list.replaceChildren()
+    for (const character of characters) {
+      const row = document.createElement('button')
+      row.dataset.resident = character.id
+      const portrait = document.createElement('span')
+      portrait.className = 'resident-portrait'
+      portrait.style.backgroundPosition = (character.frame % 5) * 25 + '% ' + Math.floor(character.frame / 5) * 25 + '%'
+      const name = document.createElement('span')
+      name.textContent = character.name + ' · ' + t(character.hu, character.en)
+      row.disabled = !session.world.get(character.id)
+      row.onclick = () => { dialog.close(); scene.choose(character.id) }
+      row.append(portrait, name)
+      list.append(row)
+    }
+    dialog.showModal()
+  }
   const tracker = new QuestTracker(session, (id) => scene.choose(id), () => scene.stopInput())
   for (const name of effects) el(`cast-${name}`).onclick = () => scene.cast(name)
   const economy = new EconomyPanel(session, () => scene.stopInput(), () => { updateRoots(); tracker.refresh(); void slot.save() })
@@ -108,7 +131,7 @@ async function init() {
       }
       el('roots-actions').append(button)
     }
-    if (target?.kind === 'villager') {
+    if (target && characterById[target.id]) {
       const button = document.createElement('button')
       button.id = 'village-talk'
       button.textContent = t('Beszélgetés', 'Talk')
@@ -122,8 +145,10 @@ async function init() {
           'villager-borin': ['Borin: A tisztás felé vezető út a falu szélén van.', 'Borin: The path to the glade is at the edge of town.'],
           'villager-lina': ['Lina: A virágok ma különösen szépek.', 'Lina: The flowers are especially lovely today.'],
         }
+        const character = characterById[target.id]
         const line = lines[target.id]
         if (line) el('roots-story').textContent = t(line[0],line[1])
+        else if (character) el('roots-story').textContent = character.name + ': ' + t(character.dialogue[0], character.dialogue[1])
       }
       el('roots-actions').append(button)
       if (stations[target.id]) {
