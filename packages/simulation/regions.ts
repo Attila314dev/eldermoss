@@ -1,5 +1,5 @@
 import type { Components, Point } from '@eldermoss/core'
-import { characters } from '../content/characters.ts'
+import { characters } from './characters.ts'
 import { map } from './level.ts'
 
 export type Region = 'forest' | 'village'

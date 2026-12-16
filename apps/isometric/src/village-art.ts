@@ -1,6 +1,6 @@
 import type { Scene } from 'phaser'
 import { generateTiles, noise, type Region } from '../../../packages/simulation/regions.ts'
-import { characters } from '../../../packages/content/characters.ts'
+import { characters } from '../../../packages/simulation/characters.ts'
 import { project } from './projection.ts'
 
 export const villagerNames = Object.fromEntries(characters.map((c) => [c.id, {

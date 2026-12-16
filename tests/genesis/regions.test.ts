@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { characters } from '../../packages/content/characters.ts'
+import { characters } from '../../packages/simulation/characters.ts'
 import { Session } from '../../packages/simulation/index.ts'
 import { generateTiles, forestSites, regionAt, villageSites, visitorSites } from '../../packages/simulation/regions.ts'
 function approach(s: Session, id: string) {
