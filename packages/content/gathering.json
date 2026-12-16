@@ -139,8 +139,8 @@
         "Garden herb"
       ],
       "source": [
-        "Tóparti kert",
-        "Lakeside garden"
+        "Anna kertje / tóparti kert",
+        "Anna's garden / lakeside garden"
       ]
     }
   ],
@@ -152,7 +152,8 @@
       "xp": 10,
       "yields": {
         "wood": 2
-      }
+      },
+      "respawnSeconds": 60
     },
     {
       "action": "gather",
@@ -161,7 +162,8 @@
       "xp": 10,
       "yields": {
         "stone": 2
-      }
+      },
+      "respawnSeconds": 90
     },
     {
       "action": "gather",
@@ -172,7 +174,8 @@
       "yields": {
         "wood": 2,
         "bark": 1
-      }
+      },
+      "respawnSeconds": 60
     },
     {
       "action": "gather",
@@ -183,7 +186,8 @@
       "yields": {
         "wood": 2,
         "resin": 1
-      }
+      },
+      "respawnSeconds": 60
     },
     {
       "action": "gather",
@@ -194,7 +198,8 @@
       "yields": {
         "stone": 2,
         "flint": 1
-      }
+      },
+      "respawnSeconds": 90
     },
     {
       "action": "forage",
@@ -204,7 +209,8 @@
       "xp": 10,
       "yields": {
         "reed": 2
-      }
+      },
+      "respawnSeconds": 30
     },
     {
       "action": "forage",
@@ -214,7 +220,8 @@
       "xp": 10,
       "yields": {
         "moss-fiber": 2
-      }
+      },
+      "respawnSeconds": 30
     },
     {
       "action": "forage",
@@ -224,7 +231,8 @@
       "xp": 10,
       "yields": {
         "wild-herb": 2
-      }
+      },
+      "respawnSeconds": 30
     },
     {
       "action": "forage",
@@ -234,7 +242,8 @@
       "xp": 10,
       "yields": {
         "wild-herb": 2
-      }
+      },
+      "respawnSeconds": 30
     }
   ]
 }
