@@ -129,7 +129,11 @@ async function init() {
       e.preventDefault()
       tracker.track()
     } else if (/^[1-4]$/.test(key)) scene.cast(effects[Number(key) - 1])
-    else if (scene.key(key, true)) e.preventDefault()
+    else if (scene.key(key, true)) {
+      e.preventDefault()
+      // Movement returns keyboard focus to the field, not the previously closed journal.
+      if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
+    }
   })
   window.addEventListener('keyup', (e) => scene.key(e.key.toLowerCase(), false))
   window.addEventListener('blur', () => scene.stopInput())
