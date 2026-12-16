@@ -342,3 +342,10 @@ dialog h2 {
     width: 85%;
   }
 }
+
+#roots-panel { background: #102e28eb; border: 1px solid #b4b27687; border-radius: 12px; padding: 8px; margin-bottom: 6px; font-size: 13px; }
+#roots-bag { color: #ffdfa0; font-weight: 700; }
+#roots-story { margin: 4px 0; line-height: 1.25; }
+#roots-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+#roots-actions button { min-height: 44px; padding: 7px 12px; background: #345749; color: #fff4db; border: 1px solid #bca667; }
+#roots-actions button:disabled { opacity: .5; }
