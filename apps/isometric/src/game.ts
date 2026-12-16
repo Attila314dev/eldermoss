@@ -72,6 +72,7 @@ async function init() {
     approach: ['Menj közelebb!', 'Move closer!'],
     invalid: ['Itt ez nem lehetséges.', 'Not possible here.'],
   }
+  let traveling = false
   function updateRoots() {
     const bag = session.world.get('player')?.components.inventory ?? {}
     el('roots-bag').textContent = t('Fa', 'Wood') + ': ' + (bag.wood ?? 0) + ' · ' + t('Kő', 'Stone') + ': ' + (bag.stone ?? 0) + ' · ' + t('Lámpás', 'Lantern') + ': ' + (bag.lantern ?? 0) + ' · ' + t('Gyógyfű', 'Herb') + ': ' + (bag.herb ?? 0)
@@ -87,17 +88,19 @@ async function init() {
       const button = document.createElement('button')
       button.id = 'travel-region'
       button.textContent = session.region === 'village' ? t('Belépés az erdőbe', 'Enter forest') : t('Vissza Mohafalvára', 'Return to village')
-      button.disabled = !session.inReach(target.id)
+      button.disabled = traveling || !session.inReach(target.id)
       button.onclick = async () => {
+        if (traveling) return
         if (slot.state === 'corrupt' || slot.state === 'conflict' || slot.state === 'temporary') { el('roots-story').textContent = t('Az utazáshoz működő mentés szükséges.', 'Travel needs working save storage.'); return }
         scene.stopInput()
         const previous = session.player
         if (!session.travel()) return
+        traveling = true
         button.disabled = true
         el('roots-story').textContent = t('Új terület betöltése…', 'Loading new region…')
         await slot.save()
         if (slot.state === 'saved') location.reload()
-        else { session.world.set('player', 'position', previous); updateRoots(); el('roots-story').textContent = t('Az utazás nem menthető.', 'Travel could not be saved.') }
+        else { traveling = false; session.world.set('player', 'position', previous); updateRoots(); el('roots-story').textContent = t('Az utazás nem menthető.', 'Travel could not be saved.') }
       }
       el('roots-actions').append(button)
     }
@@ -171,12 +174,12 @@ async function init() {
               ? approaching
               : selected
                 ? session.inReach(selected.id)
-                  ? t('Válassz hatást!', 'Choose an effect!')
+                  ? selected.kind === 'gate' ? t('Az átjáró nyitva áll.', 'The gate is ready.') : selected.kind === 'villager' ? t('Beszélgess vele!', 'Talk to this villager!') : t('Válassz hatást!', 'Choose an effect!')
                   : approaching
                 : intro
   }
   window.addEventListener('keydown', (e) => {
-    if (document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return
+    if (traveling || document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return
     const key = e.key.toLowerCase()
     if (e.repeat) {
       if (key.startsWith('arrow') || key === ' ') e.preventDefault()
